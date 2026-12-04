@@ -304,18 +304,26 @@
             <div class="grid gap-2.5 sm:grid-cols-3">
               <input id="sb-url-input" type="url" placeholder="Supabase URL (https://xxx.supabase.co)" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
               <input id="sb-key-input" type="password" placeholder="Supabase Anon Key" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
-              <input id="yt-apikey-input" type="password" placeholder="(선택) YouTube Data API v3 Key" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
+              <input id="yt-apikey-input" type="password" placeholder="(선택) Gemini API Key (AQ...) 또는 YouTube API Key" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btn-sb-connect" type="button" class="border border-neutral-900 bg-neutral-900 px-3.5 py-2 font-mono text-xs font-bold text-white hover:bg-neutral-800">
                 Supabase 연결 &amp; 동기화
               </button>
               <button id="btn-yt-enrich" type="button" class="border border-red-600 bg-red-600 px-3.5 py-2 font-mono text-xs font-bold text-white hover:bg-red-700">
-                2단계 topicDetails 자동 보강 실행
+                2단계 AI / topicDetails 자동 보강
               </button>
               <button id="btn-copy-sql" type="button" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs font-bold text-neutral-900 hover:bg-neutral-100">
                 테이블 SQL 복사
               </button>
+            </div>
+            <p id="yt-enrich-status" class="hidden font-mono text-[11px] font-bold text-neutral-800 bg-white border border-neutral-300 px-3 py-2"></p>
+            <div id="db-overrides-box" class="hidden border border-neutral-300 bg-white p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-[11px] font-black text-neutral-900">📋 분류된 채널 목록 (여기서 바로 수정 시 DB 즉시 반영)</span>
+                <span id="db-overrides-count" class="font-mono text-[10px] text-neutral-500"></span>
+              </div>
+              <div id="db-overrides-grid" class="grid gap-1.5 sm:grid-cols-2 max-h-52 overflow-y-auto pr-1"></div>
             </div>
           </div>
         </details>
@@ -350,7 +358,7 @@
         <div class="grid gap-4 md:grid-cols-3">
           <div class="border border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-red-600">TOP CHANNELS</span>
-            <h4 class="mt-1 text-base font-black">가장 많이 반응한 채널</h4>
+            <h4 class="mt-1 text-base font-black">최애 롱폼 채널 TOP 5</h4>
             <ul id="top-channels-list" class="mt-3 space-y-2 text-sm"></ul>
           </div>
           <div class="border border-neutral-900 bg-white p-5">
@@ -897,11 +905,30 @@
       if (savedOv) channelTopicOverrides = JSON.parse(savedOv) || {};
     } catch (_) {}
 
-    let sbConfig = { url: "", anonKey: "", ytApiKey: "" };
+    let sbConfig = {
+      url: "https://ynbsryeomwimwugcqevz.supabase.co",
+      anonKey: "sb_publishable_9FGXubtGRm9Pnax8F5NNhQ_QZrhJ86N",
+      ytApiKey: ""
+    };
     try {
       const savedSb = localStorage.getItem("unbelievable_supabase_cfg_v1");
-      if (savedSb) sbConfig = { ...sbConfig, ...JSON.parse(savedSb) };
+      if (savedSb) {
+        const parsed = JSON.parse(savedSb);
+        sbConfig = {
+          url: parsed.url || sbConfig.url,
+          anonKey: parsed.anonKey || sbConfig.anonKey,
+          ytApiKey: parsed.ytApiKey || ""
+        };
+      }
     } catch (_) {}
+
+    function buildSbHeaders(extra = {}) {
+      const h = { apikey: sbConfig.anonKey, ...extra };
+      if (sbConfig.anonKey && sbConfig.anonKey.startsWith("eyJ")) {
+        h.Authorization = `Bearer ${sbConfig.anonKey}`;
+      }
+      return h;
+    }
 
     function saveChannelOverrides() {
       try {
@@ -915,6 +942,44 @@
       } catch (_) {}
     }
 
+    function renderDbOverrides() {
+      const box = document.getElementById("db-overrides-box");
+      const grid = document.getElementById("db-overrides-grid");
+      const countEl = document.getElementById("db-overrides-count");
+      if (!box || !grid) return;
+      const entries = Object.entries(channelTopicOverrides);
+      if (!entries.length) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+      countEl.textContent = `총 ${entries.length}개`;
+      grid.innerHTML = entries.map(([ch, topic]) => `
+        <div class="flex items-center justify-between gap-2 border border-neutral-200 bg-neutral-50 px-2.5 py-1.5">
+          <span class="truncate text-xs font-bold text-neutral-900" title="${ch.replace(/"/g, '&quot;')}">${ch}</span>
+          <select data-db-ch="${ch.replace(/"/g, '&quot;')}" class="db-ov-select shrink-0 border border-neutral-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-800">
+            ${ALL_TOPICS.map((t) => `<option value="${t}" ${topic === t ? "selected" : ""}>${t}</option>`).join("")}
+          </select>
+        </div>
+      `).join("");
+      grid.querySelectorAll(".db-ov-select").forEach((sel) => {
+        sel.addEventListener("change", (e) => {
+          const chName = e.target.getAttribute("data-db-ch");
+          const newTopic = e.target.value;
+          if (!chName) return;
+          channelTopicOverrides[chName] = newTopic;
+          saveChannelOverrides();
+          pushSupabaseFeedback(chName, newTopic, "user_feedback");
+          if (lastAnalyzedEvents) {
+            factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+            renderResult();
+          }
+          updateSbBadge(Boolean(sbConfig.url && sbConfig.anonKey), `Supabase 연결됨 (${Object.keys(channelTopicOverrides).length}개 채널)`);
+          showToast(`'${chName}' → '${newTopic}' 수정 & DB 저장 완료!`);
+        });
+      });
+    }
+
     function updateSbBadge(connected, msg) {
       const el = document.getElementById("sb-status-badge");
       if (!el) return;
@@ -922,16 +987,14 @@
       el.className = connected
         ? "border border-emerald-600 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700"
         : "border border-neutral-400 bg-white px-2 py-0.5 text-[10px] font-bold text-neutral-600";
+      renderDbOverrides();
     }
 
     async function pullSupabaseFeedback() {
       if (!sbConfig.url || !sbConfig.anonKey) return false;
       const base = sbConfig.url.replace(/\/$/, "");
       const res = await fetch(`${base}/rest/v1/content_classification_feedback?select=channel_name,topic`, {
-        headers: {
-          apikey: sbConfig.anonKey,
-          Authorization: `Bearer ${sbConfig.anonKey}`
-        }
+        headers: buildSbHeaders()
       });
       if (!res.ok) throw new Error(`Supabase 조회 실패 (${res.status})`);
       const rows = await res.json();
@@ -953,12 +1016,7 @@
       try {
         await fetch(`${base}/rest/v1/content_classification_feedback?on_conflict=channel_name`, {
           method: "POST",
-          headers: {
-            apikey: sbConfig.anonKey,
-            Authorization: `Bearer ${sbConfig.anonKey}`,
-            "Content-Type": "application/json",
-            Prefer: "resolution=merge-duplicates"
-          },
+          headers: buildSbHeaders({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" }),
           body: JSON.stringify({ channel_name: channelName, topic, source, updated_at: new Date().toISOString() })
         });
       } catch (_) {}
@@ -980,76 +1038,201 @@
     }
 
     async function runStep2TopicDetailsEnrich() {
+      const statusBox = document.getElementById("yt-enrich-status");
+      const setBox = (msg, isErr = false) => {
+        if (!statusBox) return;
+        statusBox.classList.remove("hidden");
+        statusBox.className = `font-mono text-[11px] font-bold px-3 py-2 border ${isErr ? "bg-red-50 border-red-400 text-red-700" : "bg-white border-neutral-300 text-neutral-800"}`;
+        statusBox.textContent = msg;
+      };
+
       if (!sbConfig.ytApiKey) {
+        setBox("YouTube Data API v3 Key를 세 번째 칸에 입력해 주세요.", true);
         showToast("YouTube Data API v3 Key를 입력해 주세요.");
         return;
       }
       if (!lastAnalyzedEvents) {
+        setBox("먼저 Takeout 파일이나 샘플 데이터를 올려 분석을 실행해 주세요.", true);
         showToast("먼저 Takeout 파일이나 샘플 데이터를 분석해 주세요.");
         return;
       }
-      const candidates = (factCheck?.highlights?.topChannels || [])
-        .filter((c) => c.topic === "일상·기타")
-        .slice(0, 8);
+
+      const chCountsAll = {};
+      const chIdMap = {};
+      const chSamplesMap = {};
+      const chInferred = buildChannelTopicMap(lastAnalyzedEvents);
+      for (const ev of lastAnalyzedEvents) {
+        if (!ev.channel_name || ev.action_type === "search" || ev.action_type === "subscription") continue;
+        if (ev._isShort) continue; // 일회성 쇼츠 채널은 제외하고 일반 롱폼 채널만 분류
+        chCountsAll[ev.channel_name] = (chCountsAll[ev.channel_name] || 0) + 1;
+        if (ev.channel_id && !chIdMap[ev.channel_name]) chIdMap[ev.channel_name] = ev.channel_id;
+        if (ev.title) {
+          if (!chSamplesMap[ev.channel_name]) chSamplesMap[ev.channel_name] = [];
+          if (chSamplesMap[ev.channel_name].length < 3 && !chSamplesMap[ev.channel_name].includes(ev.title)) {
+            chSamplesMap[ev.channel_name].push(ev.title);
+          }
+        }
+      }
+
+      const candidates = Object.entries(chCountsAll)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name]) => ({
+          name,
+          channelId: chIdMap[name] || "",
+          samples: chSamplesMap[name] || [],
+          topic: channelTopicOverrides[name] || chInferred[name] || estimateTopic(name)
+        }))
+        .filter((c) => c.topic === "일상·기타" && chCountsAll[c.name] >= 2)
+        .slice(0, 20);
+
       if (!candidates.length) {
-        showToast("상위 채널이 이미 모두 구체적인 카테고리로 분류되어 있어요!");
+        setBox("현재 시청 기록의 모든 채널이 이미 구체적인 카테고리로 분류되어 있습니다!");
         return;
       }
-      showToast(`미분류 상위 ${candidates.length}개 채널을 YouTube topicDetails로 조회 중...`);
+
+      setBox(`일반 롱폼 기준 미분류 상위 ${candidates.length}개 채널(쇼츠 전용 제외 · ${candidates.map((c) => c.name).slice(0, 4).join(", ")} 등) 조회 중...`);
+
       let updatedCount = 0;
-      for (const ch of candidates) {
+      const updatedNames = [];
+      let apiErrorMsg = "";
+
+      // 0) Gemini API Key (AQ...)인 경우 채널명 + 대표 영상 제목으로 1회 일괄 정밀 분류
+      if (sbConfig.ytApiKey.startsWith("AQ.")) {
         try {
-          const sUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=1&q=${encodeURIComponent(ch.name)}&key=${encodeURIComponent(sbConfig.ytApiKey)}`;
-          const sRes = await fetch(sUrl);
-          if (!sRes.ok) continue;
-          const sJson = await sRes.json();
-          const chId = sJson.items?.[0]?.id?.channelId;
-          if (!chId) continue;
-
-          const cUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,topicDetails&id=${encodeURIComponent(chId)}&key=${encodeURIComponent(sbConfig.ytApiKey)}`;
-          const cRes = await fetch(cUrl);
-          if (!cRes.ok) continue;
-          const cJson = await cRes.json();
-          const item = cJson.items?.[0];
-          if (!item) continue;
-
-          const wikiUrls = item.topicDetails?.topicCategories || [];
-          const desc = `${item.snippet?.title || ""} ${item.snippet?.description || ""}`;
-          const mapped = mapWikiTopicToAppTopic(wikiUrls, desc);
-          if (mapped && mapped !== "일상·기타") {
-            channelTopicOverrides[ch.name] = mapped;
-            updatedCount++;
-            await pushSupabaseFeedback(ch.name, mapped, "youtube_topic_details");
+          const validTopics = ALL_TOPICS.join(", ");
+          const payloadList = candidates.map((c) => ({ channel: c.name, titles: c.samples }));
+          const prompt = `다음 유튜브 채널들과 대표 영상 제목들을 보고 각 채널을 아래 카테고리 중 정확히 하나로 분류해 JSON 객체({"채널명":"카테고리"})로만 답해줘.\n가능한 카테고리: ${validTopics}\n\n데이터:\n${JSON.stringify(payloadList)}`;
+          const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(sbConfig.ytApiKey)}`;
+          const gRes = await fetch(gUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          });
+          const gJson = await gRes.json();
+          if (!gRes.ok) {
+            apiErrorMsg = gJson?.error?.message || `Gemini API 오류 (${gRes.status})`;
+          } else {
+            const rawText = gJson.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+            const mapping = JSON.parse(rawText);
+            for (const cand of candidates) {
+              const mapped = mapping[cand.name];
+              if (mapped && ALL_TOPICS.includes(mapped) && mapped !== "일상·기타") {
+                channelTopicOverrides[cand.name] = mapped;
+                updatedCount++;
+                updatedNames.push(`${cand.name}→${mapped}`);
+                await pushSupabaseFeedback(cand.name, mapped, "gemini_ai");
+              }
+            }
           }
-        } catch (_) {}
+        } catch (e) {
+          apiErrorMsg = e instanceof Error ? e.message : "Gemini 호출 오류";
+        }
+        saveChannelOverrides();
+        if (sbConfig.url && sbConfig.anonKey) {
+          updateSbBadge(true, `Supabase 연결됨 (${Object.keys(channelTopicOverrides).length}개 채널)`);
+        }
+        if (apiErrorMsg) {
+          setBox(`Gemini API 오류: ${apiErrorMsg}`, true);
+          showToast("Gemini API 키를 확인해 주세요.");
+          return;
+        }
+        if (updatedCount > 0) {
+          factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+          renderResult();
+          setBox(`✓ Gemini AI가 ${updatedCount}개 채널을 분류해 Supabase에 저장했어요: ${updatedNames.join(", ")}`);
+          showToast(`2단계 완료! ${updatedCount}개 채널을 AI로 분류했어요.`);
+        } else {
+          setBox(`조회한 ${candidates.length}개 채널에서 추가 분류를 찾지 못했어요.`);
+        }
+        return;
       }
+
+      // 1) channel_id가 있는 채널들은 1회 배치 호출 (할당량 1 unit)
+      const withIds = candidates.filter((c) => c.channelId);
+      if (withIds.length) {
+        try {
+          const idsParam = withIds.map((c) => c.channelId).join(",");
+          const cUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,topicDetails&id=${encodeURIComponent(idsParam)}&key=${encodeURIComponent(sbConfig.ytApiKey)}`;
+          const cRes = await fetch(cUrl);
+          const cJson = await cRes.json();
+          if (!cRes.ok) {
+            apiErrorMsg = cJson?.error?.message || `YouTube API 오류 (${cRes.status})`;
+          } else {
+            const byId = {};
+            (cJson.items || []).forEach((it) => { byId[it.id] = it; });
+            for (const cand of withIds) {
+              const item = byId[cand.channelId];
+              if (!item) continue;
+              const wikiUrls = item.topicDetails?.topicCategories || [];
+              const desc = `${item.snippet?.title || ""} ${item.snippet?.description || ""}`;
+              const mapped = mapWikiTopicToAppTopic(wikiUrls, desc);
+              if (mapped && mapped !== "일상·기타") {
+                channelTopicOverrides[cand.name] = mapped;
+                updatedCount++;
+                updatedNames.push(`${cand.name}→${mapped}`);
+                await pushSupabaseFeedback(cand.name, mapped, "youtube_topic_details");
+              }
+            }
+          }
+        } catch (e) {
+          apiErrorMsg = e instanceof Error ? e.message : "네트워크 오류";
+        }
+      }
+
+      // 2) channel_id가 없는 채널만 search.list 폴백 (최대 5개)
+      const withoutIds = candidates.filter((c) => !c.channelId).slice(0, 5);
+      if (!apiErrorMsg && withoutIds.length) {
+        for (const ch of withoutIds) {
+          try {
+            const sUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&maxResults=1&q=${encodeURIComponent(ch.name)}&key=${encodeURIComponent(sbConfig.ytApiKey)}`;
+            const sRes = await fetch(sUrl);
+            const sJson = await sRes.json();
+            if (!sRes.ok) {
+              apiErrorMsg = sJson?.error?.message || `YouTube API 오류 (${sRes.status})`;
+              break;
+            }
+            const chId = sJson.items?.[0]?.id?.channelId;
+            if (!chId) continue;
+            const cUrl = `https://www.googleapis.com/youtube/v3/channels?part=snippet,topicDetails&id=${encodeURIComponent(chId)}&key=${encodeURIComponent(sbConfig.ytApiKey)}`;
+            const cRes = await fetch(cUrl);
+            const cJson = await cRes.json();
+            const item = cJson.items?.[0];
+            if (!item) continue;
+            const wikiUrls = item.topicDetails?.topicCategories || [];
+            const desc = `${item.snippet?.title || ""} ${item.snippet?.description || ""}`;
+            const mapped = mapWikiTopicToAppTopic(wikiUrls, desc);
+            if (mapped && mapped !== "일상·기타") {
+              channelTopicOverrides[ch.name] = mapped;
+              updatedCount++;
+              updatedNames.push(`${ch.name}→${mapped}`);
+              await pushSupabaseFeedback(ch.name, mapped, "youtube_topic_details");
+            }
+          } catch (_) {}
+        }
+      }
+
       saveChannelOverrides();
+      if (sbConfig.url && sbConfig.anonKey) {
+        updateSbBadge(true, `Supabase 연결됨 (${Object.keys(channelTopicOverrides).length}개 채널)`);
+      }
+
+      if (apiErrorMsg) {
+        setBox(`YouTube API 오류: ${apiErrorMsg}`, true);
+        showToast("YouTube API 키 또는 할당량을 확인해 주세요.");
+        return;
+      }
+
       if (updatedCount > 0) {
         factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
         renderResult();
-        showToast(`2단계 완료! ${updatedCount}개 채널을 topicDetails로 자동 분류·캐싱했어요.`);
+        setBox(`✓ ${updatedCount}개 채널 자동 분류 및 DB 저장 완료: ${updatedNames.join(", ")}`);
+        showToast(`2단계 완료! ${updatedCount}개 채널을 자동 분류했어요.`);
       } else {
-        showToast("조회한 채널에서 추가 분류 정보를 찾지 못했어요.");
+        setBox(`조회한 ${candidates.length}개 채널에서 추가 주제 태그를 찾지 못했어요. 아래 TOP CHANNELS 드롭다운으로 직접 지정해 주세요.`);
       }
-    }
-
-    function buildChannelTopicMap(events) {
-      const chCounts = {};
-      for (const ev of events) {
-        if (!ev.channel_name) continue;
-        const raw = ev.topic || estimateTopic(`${ev.title || ""} ${ev.channel_name || ""}`);
-        if (raw === "일상·기타") continue;
-        if (!chCounts[ev.channel_name]) chCounts[ev.channel_name] = {};
-        chCounts[ev.channel_name][raw] = (chCounts[ev.channel_name][raw] || 0) + 1;
-      }
-      const inferred = {};
-      for (const [ch, tMap] of Object.entries(chCounts)) {
-        const sorted = Object.entries(tMap).sort((a, b) => b[1] - a[1]);
-        if (sorted.length && sorted[0][1] >= 1) {
-          inferred[ch] = sorted[0][0];
-        }
-      }
-      return inferred;
     }
 
     function estimateTopic(text) {
@@ -1084,37 +1267,64 @@
       return clampScore(((1 - hhi) / (1 - 1 / vals.length)) * 100);
     }
 
+    function buildChannelTopicMap(events) {
+      const chCounts = {};
+      for (const ev of events) {
+        if (!ev.channel_name) continue;
+        const raw = ev.topic || estimateTopic(`${ev.title || ""} ${ev.channel_name || ""}`);
+        if (raw === "일상·기타") continue;
+        if (!chCounts[ev.channel_name]) chCounts[ev.channel_name] = {};
+        chCounts[ev.channel_name][raw] = (chCounts[ev.channel_name][raw] || 0) + 1;
+      }
+      const inferred = {};
+      for (const [ch, tMap] of Object.entries(chCounts)) {
+        const sorted = Object.entries(tMap).sort((a, b) => b[1] - a[1]);
+        if (sorted.length && sorted[0][1] >= 1) {
+          inferred[ch] = sorted[0][0];
+        }
+      }
+      return inferred;
+    }
+
     function analyzeEvents(events, sourceLabel) {
       lastAnalyzedEvents = events;
       lastAnalyzedLabel = sourceLabel;
       const channelInferredTopics = buildChannelTopicMap(events);
       let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, stdCount = 0;
       let timedWatch = 0, nightWatch = 0, consecShorts = 0, repeatedShorts = 0, stimulusHits = 0;
-      const chDist = {}, topicDist = {}, subTopics = {}, consTopics = {};
+      const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, subTopics = {}, consTopics = {};
       const hourlyCounts = new Array(24).fill(0);
       const searchCounts = {};
       const videoVisitCounts = {};
       const watchEvents = [];
 
-      let prevWatchMs = null;
+      // 0) 양방향(이전/다음 영상) 간격으로 쇼츠 버스트(<=75초, 0초 포함) 및 채널명 쇼츠 큐 정확 판별
+      const watchEvList = events.filter((e) => (e.action_type || "view") === "view" || e.action_type === "watch");
+      const watchTimes = watchEvList.map((e) => (e.event_time ? new Date(e.event_time).getTime() : NaN));
+      for (let idx = 0; idx < watchEvList.length; idx++) {
+        const ev = watchEvList[idx];
+        const tCur = watchTimes[idx];
+        let rapidShort = false;
+        if (!Number.isNaN(tCur)) {
+          const tPrev = idx > 0 ? watchTimes[idx - 1] : NaN;
+          const tNext = idx < watchEvList.length - 1 ? watchTimes[idx + 1] : NaN;
+          if (!Number.isNaN(tPrev) && Math.abs(tPrev - tCur) / 1000 <= 75) rapidShort = true;
+          if (!Number.isNaN(tNext) && Math.abs(tCur - tNext) / 1000 <= 75) rapidShort = true;
+        }
+        const lowUrl = (ev.title_url || "").toLowerCase();
+        const lowTitle = (ev.title || "").toLowerCase();
+        const lowCh = (ev.channel_name || "").toLowerCase();
+        const hasShortCue = lowUrl.includes("/shorts/") || lowTitle.includes("#shorts") || lowTitle.includes("#쇼츠") || /(쇼츠|숏츠|숏포|shorts)/.test(lowCh);
+        ev._isShort = ev.content_format === "shorts" || hasShortCue || rapidShort;
+      }
+
       for (const ev of events) {
         const act = ev.action_type || "view";
         const rawTopic = ev.topic || estimateTopic(`${ev.title || ""} ${ev.channel_name || ""}`);
         const overrideTopic = ev.channel_name ? channelTopicOverrides[ev.channel_name] : null;
         const propagatedTopic = ev.channel_name ? channelInferredTopics[ev.channel_name] : null;
         const topic = overrideTopic || (rawTopic !== "일상·기타" ? rawTopic : (propagatedTopic || "일상·기타"));
-        let rapidShort = false;
-        if ((act === "view" || act === "watch") && ev.event_time) {
-          const curMs = new Date(ev.event_time).getTime();
-          if (!Number.isNaN(curMs)) {
-            if (prevWatchMs !== null) {
-              const deltaSec = Math.abs(prevWatchMs - curMs) / 1000;
-              if (deltaSec > 0 && deltaSec <= 65) rapidShort = true;
-            }
-            prevWatchMs = curMs;
-          }
-        }
-        const isShort = ev.content_format === "shorts" || (ev.title_url || "").includes("/shorts/") || (ev.title || "").toLowerCase().includes("#shorts") || rapidShort;
+        const isShort = Boolean(ev._isShort);
 
         if (act === "view" || act === "watch") {
           watchCount++;
@@ -1149,6 +1359,11 @@
 
         if (ev.channel_name && (act === "view" || act === "watch" || act === "like")) {
           chDist[ev.channel_name] = (chDist[ev.channel_name] || 0) + 1;
+          if (isShort) {
+            shortChDist[ev.channel_name] = (shortChDist[ev.channel_name] || 0) + 1;
+          } else {
+            longChDist[ev.channel_name] = (longChDist[ev.channel_name] || 0) + 1;
+          }
         }
         topicDist[topic] = (topicDist[topic] || 0) + 1;
       }
@@ -1247,9 +1462,12 @@
         idealVsReal = { available: true, alignmentScore, gapMessage, breakdown, comments };
       }
 
-      const topChannels = Object.entries(chDist).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({
+      const activeChMap = Object.keys(longChDist).length >= 3 ? longChDist : chDist;
+      const topChannels = Object.entries(activeChMap).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({
         name,
         count: `${count}회`,
+        longCount: longChDist[name] || 0,
+        shortCount: shortChDist[name] || 0,
         topic: channelTopicOverrides[name] || channelInferredTopics[name] || estimateTopic(name)
       }));
       const totalCons = Math.max(1, Object.values(consTopics).reduce((a, b) => a + b, 0));
@@ -1277,6 +1495,7 @@
           topRewatched: Object.entries(videoVisitCounts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4)
         },
         idealVsReal,
+        formatCounts: { longCount: stdCount, shortsCount },
         highlights: {
           topChannels,
           mostWatchedCreator: { name: topChName, detail: `전체 시청 중 가장 빈번하게 등장한 채널이며, 주로 '${topTopicName}' 분야에서 소비되었습니다.` },
@@ -1448,11 +1667,13 @@
         const event_time = parseTakeoutDateText(blk);
         const channelLink = !isSearchEntry ? links.find((l, idx) => idx > 0 && (l.href.includes("/channel/") || l.href.includes("/@"))) : null;
 
+        const chIdMatch = channelLink?.href?.match(/\/channel\/(UC[a-zA-Z0-9_-]+)/);
         out.push({
           action_type: isSearchEntry ? "search" : "view",
           title: links[0].txt,
           title_url: links[0].href,
           channel_name: channelLink ? channelLink.txt : (!isSearchEntry && links[1] ? links[1].txt : ""),
+          channel_id: chIdMatch ? chIdMatch[1] : "",
           event_time
         });
 
@@ -1798,7 +2019,7 @@
         document.getElementById("insight-source-label").textContent = factCheck.sourceLabel;
         document.getElementById("insight-summary-body").innerHTML = `
           <p><strong class="font-bold text-neutral-950">1. 무엇을 분석했나요?</strong> ${factCheck.summaryTakeaway.whatAnalyzed}</p>
-          <p><strong class="font-bold text-neutral-950">2. 내 알고리즘 상태는?</strong> ${factCheck.summaryTakeaway.soWhat}</p>
+          <p><strong class="font-bold text-neutral-950">2. 롱폼 vs 쇼츠 비중은?</strong> 일반 롱폼 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong> · 쇼츠/빠른 넘김 <strong class="text-red-600">${(factCheck.formatCounts?.shortsCount || 0).toLocaleString()}건</strong> — ${factCheck.summaryTakeaway.soWhat}</p>
           <p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 이렇게 활용해 보세요:</strong> ${factCheck.summaryTakeaway.nextAction}</p>
         `;
 
@@ -2503,7 +2724,8 @@
 ALTER TABLE public.content_classification_feedback ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public read" ON public.content_classification_feedback FOR SELECT USING (true);
 CREATE POLICY "Allow public upsert" ON public.content_classification_feedback FOR INSERT WITH CHECK (true);
-CREATE POLICY "Allow public update" ON public.content_classification_feedback FOR UPDATE USING (true);`;
+CREATE POLICY "Allow public update" ON public.content_classification_feedback FOR UPDATE USING (true);
+GRANT SELECT, INSERT, UPDATE ON public.content_classification_feedback TO anon, authenticated;`;
         try {
           if (navigator.clipboard) await navigator.clipboard.writeText(sql);
           else throw new Error("fallback");
@@ -2518,6 +2740,7 @@ CREATE POLICY "Allow public update" ON public.content_classification_feedback FO
         showToast("Supabase 테이블 생성 SQL이 복사됐어요!");
       });
 
+      renderDbOverrides();
       switchPage("landing");
     });
   </script>

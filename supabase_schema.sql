@@ -15,3 +15,5 @@ CREATE POLICY "Allow public upsert" ON public.content_classification_feedback
 
 CREATE POLICY "Allow public update" ON public.content_classification_feedback
   FOR UPDATE USING (true);
+
+GRANT SELECT, INSERT, UPDATE ON public.content_classification_feedback TO anon, authenticated;
