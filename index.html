@@ -1742,7 +1742,27 @@
         const lowTitle = (ev.title || "").toLowerCase();
         const lowCh = (ev.channel_name || "").toLowerCase();
         const hasShortCue = lowUrl.includes("/shorts/") || lowTitle.includes("#shorts") || lowTitle.includes("#쇼츠") || /(쇼츠|숏츠|숏포|shorts)/.test(lowCh);
-        ev._isShort = ev.content_format === "shorts" || hasShortCue || rapidShort;
+        const manualShorts = ev.channel_name && channelTopicOverrides[ev.channel_name] === "쇼츠(제외)";
+        ev._isShort = ev.content_format === "shorts" || hasShortCue || rapidShort || Boolean(manualShorts);
+      }
+
+      // 0-1) 채널 단위 쇼츠 주력 전파: 3회 이상 시청 중 65% 이상이 쇼츠면 해당 채널의 나머지 띄엄띄엄 시청도 쇼츠로 통합
+      const chShortStats = {};
+      for (const ev of watchEvList) {
+        if (!ev.channel_name) continue;
+        if (!chShortStats[ev.channel_name]) chShortStats[ev.channel_name] = { total: 0, shorts: 0 };
+        chShortStats[ev.channel_name].total += 1;
+        if (ev._isShort) chShortStats[ev.channel_name].shorts += 1;
+      }
+      const shortsDominantChannels = new Set(
+        Object.entries(chShortStats)
+          .filter(([, st]) => st.total >= 3 && (st.shorts / st.total) >= 0.65)
+          .map(([ch]) => ch)
+      );
+      for (const ev of watchEvList) {
+        if (ev.channel_name && shortsDominantChannels.has(ev.channel_name)) {
+          ev._isShort = true;
+        }
       }
 
       for (const ev of events) {
@@ -1970,7 +1990,7 @@
             const recent = longTimed.slice(mid);
             const countTopics = (arr) => {
               const m = {};
-              arr.forEach((x) => { if (x.topic && x.topic !== "일상·기타") m[x.topic] = (m[x.topic] || 0) + 1; });
+              arr.forEach((x) => { if (x.topic && x.topic !== "일상·기타" && x.topic !== "쇼츠(제외)") m[x.topic] = (m[x.topic] || 0) + 1; });
               return m;
             };
             const pMap = countTopics(past), rMap = countTopics(recent);
