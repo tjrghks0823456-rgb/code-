@@ -422,7 +422,20 @@
           <div id="ideal-real-commentary" class="mt-5 border-t border-neutral-200 pt-4 space-y-2 text-xs leading-relaxed text-neutral-700"></div>
         </div>
 
-        <!-- Deep Rhythm & Drift Stats -->
+        <!-- Takeout 반영 전(라이트 모드) 잠금 안내 카드 -->
+        <div id="takeout-unlock-card" class="hidden border-2 border-dashed border-neutral-900 bg-neutral-50 p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="font-mono text-[11px] font-black text-red-600">DEEP MODE LOCKED · Takeout 추가 시 잠금 해제</span>
+            <h4 class="mt-1 text-base font-black">심야 시청 · 쇼츠 연속 루프 · 24시간 리듬 · 검색어 분석</h4>
+            <p class="mt-1 text-xs text-neutral-600">현재는 Google 로그인(구독·좋아요·재생목록) 기준 라이트 분석입니다. 위에서 Takeout 기록을 올리면 심층 행동 리듬까지 모두 열립니다.</p>
+          </div>
+          <button id="btn-scroll-takeout" type="button" class="border-2 border-neutral-900 bg-white px-4 py-2 font-mono text-xs font-black text-neutral-900 shadow-[3px_3px_0px_#111111] hover:bg-neutral-900 hover:text-white transition">
+            Takeout으로 심층 열기 ↑
+          </button>
+        </div>
+
+        <!-- Takeout 반영 후(Deep Mode) 전용 섹션 -->
+        <div id="takeout-only-section" class="hidden space-y-6">
         <div class="grid gap-4 sm:grid-cols-4">
           <div class="border border-neutral-900 bg-white p-4">
             <span class="font-mono text-[11px] font-bold text-neutral-500">NIGHT WATCH</span>
@@ -476,6 +489,7 @@
               <ul id="top-rewatched-list" class="space-y-1 text-xs text-neutral-700"></ul>
             </div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -1787,6 +1801,7 @@
 
       return {
         sourceLabel,
+        isTakeoutDeep: (watchCount > 0 && events.some((e) => (e.action_type || "view") === "view" || e.action_type === "watch" || e.action_type === "search")),
         scores: { concentration, depth, intent },
         rhythm: {
           available: true,
@@ -2190,7 +2205,11 @@
       const worst = PERSONA_CATALOG[persona.worstMatch.code];
 
       document.getElementById("res-type-badge").textContent = `TYPE : ${persona.code}`;
-      document.getElementById("res-mode-badge").textContent = factCheck ? "설문 + 실제 데이터 통합 분석" : "12문항 성향 테스트 결과";
+      document.getElementById("res-mode-badge").textContent = !factCheck
+        ? "12문항 성향 테스트 결과"
+        : factCheck.isTakeoutDeep
+        ? "Takeout 정밀 진단 (Deep Mode)"
+        : "Google 로그인 라이트 진단";
       document.getElementById("res-rhythm-badges").innerHTML = (factCheck?.rhythm.badges || [])
         .map((b) => `<span class="border border-neutral-600 px-2.5 py-1 font-bold text-neutral-200">${b}</span>`).join("");
 
@@ -2403,6 +2422,16 @@
           `).join("");
         } else {
           irCard.classList.add("hidden");
+        }
+
+        const deepSec = document.getElementById("takeout-only-section");
+        const unlockCard = document.getElementById("takeout-unlock-card");
+        if (factCheck.isTakeoutDeep) {
+          deepSec.classList.remove("hidden");
+          unlockCard.classList.add("hidden");
+        } else {
+          deepSec.classList.add("hidden");
+          unlockCard.classList.remove("hidden");
         }
 
         document.getElementById("stat-night").textContent = `${factCheck.rhythm.nightPct}%`;
@@ -2987,6 +3016,9 @@
       });
 
       // Result controls
+      document.getElementById("btn-scroll-takeout").addEventListener("click", () => {
+        document.getElementById("takeout-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
       document.getElementById("btn-retake-survey").addEventListener("click", () => {
         surveyQuestions = [...BASE_QUESTIONS];
         qIndex = 0;
