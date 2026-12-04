@@ -982,6 +982,18 @@
       { key: "intent", label: "시청 주도권", question: "직접 고르나요, 추천에 맡기나요?", left: "추천 흐름대로", right: "직접 찾아서" }
     ];
 
+    function formatAxisTendency(key, rawVal) {
+      const val = Math.round(rawVal);
+      const m = METRIC_META.find((x) => x.key === key) || METRIC_META[0];
+      const isRight = val >= 50;
+      const pct = isRight ? val : (100 - val);
+      const sideLabel = isRight ? m.right : m.left;
+      const codeChar = key === "concentration" ? (isRight ? "D" : "W")
+        : key === "depth" ? (isRight ? "L" : "S")
+        : (isRight ? "A" : "P");
+      return { val, pct, isRight, sideLabel, codeChar, text: `${sideLabel} ${pct}% (${codeChar})` };
+    }
+
     // =========================================================================
     // 3. Analysis Engine (features + scoring + advanced_analytics)
     // =========================================================================
@@ -2377,7 +2389,10 @@
 
       const pCustom = getPersonalizedPersona(persona, factCheck);
       document.getElementById("res-persona-name").textContent = pCustom.displayName;
-      document.getElementById("res-headline").textContent = `${persona.emoji} ${persona.code} · 편식도 ${Math.round(activeScores.concentration)} · 호흡 ${Math.round(activeScores.depth)} · 주도권 ${Math.round(activeScores.intent)}`;
+      const tC = formatAxisTendency("concentration", activeScores.concentration);
+      const tD = formatAxisTendency("depth", activeScores.depth);
+      const tI = formatAxisTendency("intent", activeScores.intent);
+      document.getElementById("res-headline").textContent = `${persona.emoji} ${persona.code} · ${tC.sideLabel} ${tC.pct}% · ${tD.sideLabel} ${tD.pct}% · ${tI.sideLabel} ${tI.pct}%`;
       const stickerEl = document.getElementById("res-taste-sticker");
       if (pCustom.tasteEmoji) {
         stickerEl.textContent = pCustom.tasteEmoji;
@@ -2646,20 +2661,30 @@
         fcSec.classList.add("hidden");
       }
 
-      // 3-Axis Bars
+      // 3-Axis Balance Spectrum Bars (양극단 성향 비율 — 점수가 아닌 성향 방향 표시)
       document.getElementById("result-axis-bars").innerHTML = METRIC_META.map((m) => {
-        const val = Math.round(activeScores[m.key]);
+        const t = formatAxisTendency(m.key, activeScores[m.key]);
+        const leftPct = 100 - t.val;
+        const rightPct = t.val;
+        const fillLeft = !t.isRight ? Math.max(4, 50 - t.val) : 0;
+        const fillRight = t.isRight ? Math.max(4, t.val - 50) : 0;
         return `
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-sm font-black">${m.label}</span>
-              <span class="font-mono text-sm font-black text-red-600">${val}점</span>
+              <span class="font-mono text-xs font-black px-2 py-0.5 border border-neutral-900 ${t.isRight ? "bg-neutral-900 text-white" : "bg-red-600 border-red-600 text-white"}">${t.text}</span>
             </div>
-            <div class="h-3 w-full border border-neutral-900 bg-neutral-100">
-              <div class="h-full bg-neutral-900 transition-all duration-300" style="width:${Math.max(3, val)}%"></div>
+            <div class="relative h-3.5 w-full border border-neutral-900 bg-neutral-100">
+              <div class="absolute top-0 bottom-0 left-1/2 w-[2px] -translate-x-1/2 bg-neutral-400 z-10"></div>
+              ${t.isRight
+                ? `<div class="absolute top-0 bottom-0 left-1/2 bg-neutral-900 transition-all duration-300" style="width:${fillRight}%"></div>`
+                : `<div class="absolute top-0 bottom-0 bg-red-600 transition-all duration-300" style="right:50%;width:${fillLeft}%"></div>`
+              }
+              <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-5 w-2 border border-neutral-950 bg-white z-20" style="left:${t.val}%"></div>
             </div>
-            <div class="mt-1 flex justify-between font-mono text-[11px] text-neutral-500">
-              <span>${m.left}</span><span>${m.right}</span>
+            <div class="mt-1.5 flex justify-between font-mono text-[11px]">
+              <span class="${!t.isRight ? "font-black text-red-600" : "text-neutral-400"}">${m.left} ${leftPct}%</span>
+              <span class="${t.isRight ? "font-black text-neutral-950" : "text-neutral-400"}">${m.right} ${rightPct}%</span>
             </div>
           </div>
         `;
@@ -2953,19 +2978,28 @@
         { key: "intent", label: "시청 주도권" }
       ];
       for (const ax of axes) {
-        const val = Math.round(activeScores[ax.key]);
+        const t = formatAxisTendency(ax.key, activeScores[ax.key]);
         ctx.fillStyle = "#111111";
-        ctx.font = `800 18px ${sans}`;
+        ctx.font = `800 17px ${sans}`;
         ctx.fillText(ax.label, rightX, specY);
-        ctx.fillStyle = "#DC2626";
-        ctx.font = `900 18px ${mono}`;
-        const vStr = `${val}`;
+        ctx.fillStyle = t.isRight ? "#111111" : "#DC2626";
+        ctx.font = `900 15px ${sans}`;
+        const vStr = `${t.sideLabel} ${t.pct}%`;
         ctx.fillText(vStr, rightX + subColW - ctx.measureText(vStr).width, specY);
 
         ctx.fillStyle = "#E5E5E5";
         ctx.fillRect(rightX, specY + 8, subColW, 10);
-        ctx.fillStyle = "#111111";
-        ctx.fillRect(rightX, specY + 8, Math.max(8, (subColW * val) / 100), 10);
+        const midX = rightX + subColW / 2;
+        if (t.isRight) {
+          ctx.fillStyle = "#111111";
+          ctx.fillRect(midX, specY + 8, Math.max(6, (subColW * (t.val - 50)) / 100), 10);
+        } else {
+          const w = Math.max(6, (subColW * (50 - t.val)) / 100);
+          ctx.fillStyle = "#DC2626";
+          ctx.fillRect(midX - w, specY + 8, w, 10);
+        }
+        ctx.fillStyle = "#737373";
+        ctx.fillRect(midX - 1, specY + 6, 2, 14);
         specY += 42;
       }
 
