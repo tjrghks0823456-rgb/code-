@@ -1022,9 +1022,14 @@
       { topic: "음식·먹방", keywords: ["먹방", "요리", "레시피", "맛집", "편의점", "신상", "라면", "백종원", "디저트", "카페", "고기", "치킨"] }
     ];
 
-    const ALL_TOPICS = [...TOPIC_RULES.map((r) => r.topic), "일상·기타"];
+    const ALL_TOPICS = [...TOPIC_RULES.map((r) => r.topic), "일상·기타", "쇼츠(제외)"];
     let excludeYoutubeMusic = false;
     let channelTopicOverrides = {};
+    let sharedSupabaseDict = {};
+    const resolveChannelTopic = (chName) => {
+      if (!chName) return null;
+      return channelTopicOverrides[chName] || sharedSupabaseDict[chName] || null;
+    };
     let lastAnalyzedEvents = null;
     let lastAnalyzedLabel = "";
     try {
@@ -1328,7 +1333,12 @@
       const grid = document.getElementById("db-overrides-grid");
       const countEl = document.getElementById("db-overrides-count");
       if (!box || !grid) return;
-      const entries = Object.entries(channelTopicOverrides);
+      const myChannelSet = new Set(
+        (lastAnalyzedEvents || []).map((e) => e.channel_name).filter(Boolean)
+      );
+      const entries = Object.entries(channelTopicOverrides).filter(([ch]) =>
+        myChannelSet.size === 0 || myChannelSet.has(ch)
+      );
       if (!entries.length) {
         box.classList.add("hidden");
         return;
@@ -1411,12 +1421,12 @@
       if (Array.isArray(rows)) {
         rows.forEach((r) => {
           if (r.channel_name && r.topic) {
-            channelTopicOverrides[r.channel_name] = r.topic;
+            sharedSupabaseDict[r.channel_name] = r.topic;
           }
         });
-        saveChannelOverrides();
+        renderDbOverrides();
       }
-      updateSbBadge(true, `Supabase 연결됨 (${Object.keys(channelTopicOverrides).length}개 채널)`);
+      updateSbBadge(true, `Supabase 연결됨 (내 보정 ${Object.keys(channelTopicOverrides).length} · 공용 사전 ${Object.keys(sharedSupabaseDict).length})`);
       return true;
     }
 
@@ -1502,7 +1512,7 @@
           name,
           channelId: chIdMap[name] || "",
           samples: chSamplesMap[name] || [],
-          topic: channelTopicOverrides[name] || chInferred[name] || estimateTopic(name)
+          topic: resolveChannelTopic(name) || chInferred[name] || estimateTopic(name)
         }))
         .filter((c) => c.topic === "일상·기타" && chCountsAll[c.name] >= 2)
         .slice(0, 20);
@@ -1521,7 +1531,7 @@
       // 0) Gemini API Key (AQ...)인 경우 채널명 + 대표 영상 제목으로 1회 일괄 정밀 분류
       if (sbConfig.ytApiKey.startsWith("AQ.")) {
         try {
-          const validTopics = ALL_TOPICS.join(", ");
+          const validTopics = ALL_TOPICS.filter((t) => t !== "쇼츠(제외)").join(", ");
           const payloadList = candidates.map((c) => ({ channel: c.name, titles: c.samples }));
           const prompt = `다음 유튜브 채널들과 대표 영상 제목들을 보고 각 채널을 아래 카테고리 중 정확히 하나로 분류해 JSON 객체({"채널명":"카테고리"})로만 답해줘.\n가능한 카테고리: ${validTopics}\n\n데이터:\n${JSON.stringify(payloadList)}`;
           const gUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(sbConfig.ytApiKey)}`;
@@ -1742,7 +1752,7 @@
         const lowTitle = (ev.title || "").toLowerCase();
         const lowCh = (ev.channel_name || "").toLowerCase();
         const hasShortCue = lowUrl.includes("/shorts/") || lowTitle.includes("#shorts") || lowTitle.includes("#쇼츠") || /(쇼츠|숏츠|숏포|shorts)/.test(lowCh);
-        const manualShorts = ev.channel_name && channelTopicOverrides[ev.channel_name] === "쇼츠(제외)";
+        const manualShorts = ev.channel_name && resolveChannelTopic(ev.channel_name) === "쇼츠(제외)";
         ev._isShort = ev.content_format === "shorts" || hasShortCue || rapidShort || Boolean(manualShorts);
       }
 
@@ -1768,7 +1778,7 @@
       for (const ev of events) {
         const act = ev.action_type || "view";
         const rawTopic = ev.topic || estimateTopic(`${ev.title || ""} ${ev.channel_name || ""}`);
-        const overrideTopic = ev.channel_name ? channelTopicOverrides[ev.channel_name] : null;
+        const overrideTopic = ev.channel_name ? resolveChannelTopic(ev.channel_name) : null;
         const propagatedTopic = ev.channel_name ? channelInferredTopics[ev.channel_name] : null;
         const topic = overrideTopic || (rawTopic !== "일상·기타" ? rawTopic : (propagatedTopic || "일상·기타"));
         const isShort = Boolean(ev._isShort);
@@ -1932,7 +1942,7 @@
         count: `${count}회`,
         longCount: longChDist[name] || 0,
         shortCount: shortChDist[name] || 0,
-        topic: channelTopicOverrides[name] || channelInferredTopics[name] || estimateTopic(name)
+        topic: resolveChannelTopic(name) || channelInferredTopics[name] || estimateTopic(name)
       }));
       const totalCons = Math.max(1, Object.values(activeConsTopics).reduce((a, b) => a + b, 0));
       const topInterests = Object.entries(activeConsTopics).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, c]) => ({ name, pct: `${Math.round((c / totalCons) * 100)}%` }));
@@ -1979,7 +1989,7 @@
               .filter((w) => !w._isShort && w.event_time)
               .map((w) => ({
                 t: new Date(w.event_time).getTime(),
-                topic: (w.channel_name && channelTopicOverrides[w.channel_name]) || w.topic,
+                topic: (w.channel_name && resolveChannelTopic(w.channel_name)) || w.topic,
                 ch: w.channel_name
               }))
               .filter((x) => !Number.isNaN(x.t))
@@ -2147,11 +2157,11 @@
         .replace(/&nbsp;/g, " ");
     }
 
-    function parseTakeoutHtml(htmlText, fileName = "", maxItems = 3000) {
+    function parseTakeoutHtml(htmlText, fileName = "", maxItems = 15000) {
       // 대용량 HTML(수십~수백 MB)도 브라우저 멈춤 없이 최신 기록을 빠르게 추출
       const bodyIdx = htmlText.indexOf("<body>");
       const start = bodyIdx !== -1 ? bodyIdx : 0;
-      const sliceLen = Math.min(htmlText.length - start, 8_000_000);
+      const sliceLen = Math.min(htmlText.length - start, 30_000_000);
       const chunk = htmlText.slice(start, start + sliceLen);
       const blocks = chunk.split('<div class="outer-cell');
 
