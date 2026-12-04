@@ -6,6 +6,7 @@
   <title>UNBELIEVABLE — 유튜브 알고리즘 성향 &amp; 실제 데이터 통합 리포트</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -69,9 +70,12 @@
                 Takeout 기록 바로 올리기
               </button>
             </div>
-            <div>
+            <div class="flex flex-wrap items-center gap-4">
+              <button id="btn-survey-no-login" type="button" class="font-mono text-xs font-bold text-neutral-600 underline hover:text-neutral-950">
+                로그인 없이 12문항 설문만 먼저 해보기 →
+              </button>
               <button id="btn-landing-sample" type="button" class="font-mono text-xs font-bold text-neutral-600 underline hover:text-neutral-950">
-                샘플 통합 리포트 먼저 구경하기 →
+                샘플 통합 리포트 구경하기 →
               </button>
             </div>
           </div>
@@ -139,6 +143,10 @@
 
     <!-- 2. SURVEY VIEW (12문항 + 적응형 결승 문항) -->
     <section id="view-survey" class="hidden mx-auto max-w-2xl space-y-6 animate-fadeIn">
+      <div id="survey-oauth-banner" class="hidden flex items-center justify-between border border-neutral-900 bg-neutral-50 px-4 py-2.5 font-mono text-xs">
+        <span id="survey-oauth-status" class="font-bold text-neutral-900">● 백그라운드에서 유튜브 구독·좋아요·재생목록 수집 중...</span>
+        <span class="text-neutral-500">설문 끝나면 바로 통합됩니다</span>
+      </div>
       <div class="border-2 border-neutral-900 bg-white p-6 shadow-[4px_4px_0px_#111111] sm:p-8">
         <div class="flex items-center justify-between border-b border-neutral-200 pb-4">
           <div>
@@ -279,8 +287,31 @@
           <div class="grid gap-2 border-t border-neutral-200 pt-3 font-mono text-[11px] text-neutral-700 sm:grid-cols-3">
             <div><strong class="text-neutral-950">01.</strong> 위 버튼 클릭 (YouTube 자동 선택)</div>
             <div><strong class="text-neutral-950">02.</strong> &lsquo;모든 YouTube 데이터&rsquo; → <strong>기록</strong>·JSON 선택</div>
-            <div><strong class="text-neutral-950">03.</strong> 받은 <strong>.zip 압축 풀지 말고</strong> 아래 드롭</div>
+            <div><strong class="text-neutral-950">03.</strong> 전송 방법 <strong>&lsquo;Drive에 추가&rsquo;</strong> 후 아래로 읽기 (또는 .zip 드롭)</div>
           </div>
+        </div>
+
+                <!-- Google Drive Takeout 자동 불러오기 -->
+        <div class="mt-4 border-2 border-neutral-900 bg-white p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="font-mono text-[11px] font-black text-red-600">DRIVE AUTO-IMPORT · 다운로드 없이 바로 읽기</span>
+              <p class="text-xs font-bold text-neutral-900 mt-0.5">Takeout에서 &lsquo;Google Drive에 추가&rsquo;로 내보냈다면, 내 Drive에서 Takeout 압축파일을 바로 찾아옵니다.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-yt-oauth-light" type="button" class="border-2 border-red-600 bg-red-600 px-3.5 py-2 font-mono text-xs font-black text-white hover:bg-red-700 transition">
+                Google 로그인 (구독·좋아요·재생목록) →
+              </button>
+              <button id="btn-drive-fetch" type="button" class="border-2 border-neutral-900 bg-neutral-900 px-3.5 py-2 font-mono text-xs font-black text-white shadow-[3px_3px_0px_#dc2626] hover:bg-neutral-800 transition">
+                Drive에서 Takeout 찾기 ↗
+              </button>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="gdrive-client-id-input" type="text" placeholder="Google OAuth Client ID (xxxx.apps.googleusercontent.com)" class="flex-1 min-w-[220px] border border-neutral-300 bg-neutral-50 px-3 py-1.5 font-mono text-[11px] focus:border-neutral-900 focus:outline-none" />
+            <span class="font-mono text-[10px] text-neutral-500">Cloud Console → OAuth 클라이언트 ID(승인된 JS 원본에 현재 도메인 추가)</span>
+          </div>
+          <div id="gdrive-files-box" class="hidden space-y-1.5 border-t border-neutral-200 pt-2.5"></div>
         </div>
 
         <label id="dropzone" for="takeout-file-input" class="mt-4 flex cursor-pointer flex-col items-center justify-center border-2 border-dashed border-neutral-400 bg-neutral-50 px-4 py-6 text-center transition hover:border-neutral-900 hover:bg-neutral-100">
@@ -502,6 +533,34 @@
       <div id="types-grid" class="grid gap-5 md:grid-cols-2"></div>
     </section>
   </main>
+
+  <!-- Google 로그인 유도 모달 (Client ID 미입력 시) -->
+  <div id="oauth-prompt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 p-4">
+    <div class="w-full max-w-md border-2 border-neutral-900 bg-white p-6 shadow-[6px_6px_0px_#dc2626] space-y-4">
+      <div class="flex items-start justify-between border-b border-neutral-200 pb-3">
+        <div>
+          <span class="font-mono text-[11px] font-black text-red-600">GOOGLE LOGIN · 3초 데이터 연동</span>
+          <h3 class="mt-1 text-lg font-black">설문과 함께 내 유튜브 기록도 불러올까요?</h3>
+        </div>
+        <button id="modal-close-btn" type="button" class="font-mono text-sm font-black text-neutral-500 hover:text-neutral-950">✕</button>
+      </div>
+      <p class="text-xs leading-relaxed text-neutral-700">
+        Google 로그인을 먼저 해두시면 12문항 설문을 푸는 동안 <strong>구독 채널·좋아요·재생목록</strong>을 백그라운드에서 불러와 설문 직후 <strong>예상 vs 실제 반전 리포트</strong>를 바로 열어드립니다.
+      </p>
+      <div>
+        <label for="modal-client-id-input" class="block font-mono text-[11px] font-bold text-neutral-700 mb-1">Google OAuth Client ID</label>
+        <input id="modal-client-id-input" type="text" placeholder="xxxx.apps.googleusercontent.com" class="w-full border border-neutral-900 bg-neutral-50 px-3 py-2 font-mono text-xs focus:outline-none" />
+      </div>
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="modal-google-start-btn" type="button" class="w-full border-2 border-neutral-900 bg-neutral-900 py-3 text-xs font-black text-white shadow-[3px_3px_0px_#dc2626] hover:bg-neutral-800">
+          Google 로그인 창 열고 테스트 시작 →
+        </button>
+        <button id="modal-skip-login-btn" type="button" class="w-full border border-neutral-300 bg-white py-2.5 text-xs font-bold text-neutral-700 hover:bg-neutral-100">
+          로그인 없이 12문항 설문만 먼저 하기
+        </button>
+      </div>
+    </div>
+  </div>
 
   <footer class="mx-auto max-w-5xl border-t border-neutral-200 px-4 py-8 text-xs text-neutral-500 sm:px-6">
     SH.SON_UNBELIEVABLE · 분석 데이터는 브라우저 내에서만 처리되며 외부로 전송되지 않습니다.
@@ -921,6 +980,246 @@
         };
       }
     } catch (_) {}
+
+    let gdriveClientId = "775448974517-f5scip4tatb9ufi59pl4r4037har5b7d.apps.googleusercontent.com";
+    try {
+      const savedCid = localStorage.getItem("unbelievable_gdrive_client_id_v1");
+      if (savedCid) gdriveClientId = savedCid;
+    } catch (_) {}
+
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+      if (b >= 1024) return `${Math.round(b / 1024)} KB`;
+      return `${b} B`;
+    }
+
+    function parseIsoDurationSec(iso) {
+      if (!iso || typeof iso !== "string") return null;
+      const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (!m) return null;
+      return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+    }
+
+    async function runYoutubeOAuthLight(stayOnSurvey = false) {
+      const box = document.getElementById("gdrive-files-box");
+      const showBoxMsg = (msg, isErr = false) => {
+        if (!box) return;
+        box.classList.remove("hidden");
+        box.innerHTML = `<p class="font-mono text-[11px] font-bold ${isErr ? "text-red-600" : "text-neutral-700"}">${msg}</p>`;
+      };
+
+      let cid = document.getElementById("gdrive-client-id-input")?.value.trim() || gdriveClientId;
+      if (!cid) {
+        renderResult();
+        switchPage("result");
+        showBoxMsg("아래 입력칸에 Google OAuth Client ID(...apps.googleusercontent.com)를 먼저 입력해 주세요.", true);
+        showToast("Google OAuth Client ID를 입력해 주세요.");
+        document.getElementById("gdrive-client-id-input")?.focus();
+        return;
+      }
+      gdriveClientId = cid;
+      try { localStorage.setItem("unbelievable_gdrive_client_id_v1", cid); } catch (_) {}
+
+      if (!window.google?.accounts?.oauth2) {
+        showToast("Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 눌러 주세요.");
+        return;
+      }
+
+      showToast("Google 로그인 창에서 유튜브 읽기 권한을 허용해 주세요.");
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: "https://www.googleapis.com/auth/youtube.readonly",
+        callback: async (tokenResp) => {
+          if (tokenResp.error || !tokenResp.access_token) {
+            const sb = document.getElementById("survey-oauth-status");
+            if (sb) sb.textContent = "Google 로그인 취소됨 (설문 결과만 먼저 확인할 수 있어요)";
+            showBoxMsg(`Google 로그인 실패: ${tokenResp.error_description || tokenResp.error || "권한 거부"}`, true);
+            return;
+          }
+          const headers = { Authorization: `Bearer ${tokenResp.access_token}` };
+          showBoxMsg("구독 채널 · 좋아요 영상 · 재생목록을 불러오는 중...");
+          try {
+            const [subRes, likeRes, plRes] = await Promise.all([
+              fetch("https://www.googleapis.com/youtube/v3/subscriptions?part=snippet&mine=true&maxResults=50", { headers }),
+              fetch("https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,topicDetails&myRating=like&maxResults=50", { headers }),
+              fetch("https://www.googleapis.com/youtube/v3/playlists?part=snippet&mine=true&maxResults=15", { headers })
+            ]);
+
+            const [subJson, likeJson, plJson] = await Promise.all([subRes.json(), likeRes.json(), plRes.json()]);
+            if (!subRes.ok && !likeRes.ok) {
+              throw new Error(subJson?.error?.message || likeJson?.error?.message || "YouTube API 조회 실패");
+            }
+
+            const oauthEvents = [];
+            (subJson.items || []).forEach((it) => {
+              const title = it.snippet?.title || "";
+              if (title) {
+                oauthEvents.push({
+                  action_type: "subscription",
+                  channel_name: title,
+                  title,
+                  topic: estimateTopic(`${title} ${it.snippet?.description || ""}`)
+                });
+              }
+            });
+
+            (likeJson.items || []).forEach((it) => {
+              const dur = parseIsoDurationSec(it.contentDetails?.duration);
+              const wikiTopics = it.topicDetails?.topicCategories || [];
+              const mappedTopic = mapWikiTopicToAppTopic(wikiTopics, `${it.snippet?.title || ""} ${it.snippet?.channelTitle || ""}`);
+              oauthEvents.push({
+                action_type: "like",
+                title: it.snippet?.title || "",
+                title_url: `https://www.youtube.com/watch?v=${it.id}`,
+                channel_name: it.snippet?.channelTitle || "",
+                channel_id: it.snippet?.channelId || "",
+                content_format: dur !== null && dur <= 60 ? "shorts" : "standard_video",
+                topic: mappedTopic !== "일상·기타" ? mappedTopic : undefined,
+                event_time: it.snippet?.publishedAt || null
+              });
+            });
+
+            // 내가 만든 재생목록 상위 3개 안의 영상도 추가
+            const playlists = (plJson.items || []).slice(0, 3);
+            for (const pl of playlists) {
+              try {
+                const piRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=25&playlistId=${encodeURIComponent(pl.id)}`, { headers });
+                if (!piRes.ok) continue;
+                const piJson = await piRes.json();
+                (piJson.items || []).forEach((pi) => {
+                  const sn = pi.snippet || {};
+                  if (sn.title && sn.title !== "Private video" && sn.title !== "Deleted video") {
+                    oauthEvents.push({
+                      action_type: "like",
+                      title: sn.title,
+                      title_url: sn.resourceId?.videoId ? `https://www.youtube.com/watch?v=${sn.resourceId.videoId}` : "",
+                      channel_name: sn.videoOwnerChannelTitle || "",
+                      event_time: sn.publishedAt || null
+                    });
+                  }
+                });
+              } catch (_) {}
+            }
+
+            if (!oauthEvents.length) {
+              showBoxMsg("불러온 구독·좋아요·재생목록 데이터가 없습니다.", true);
+              return;
+            }
+
+            const subCnt = (subJson.items || []).length;
+            const likeCnt = (likeJson.items || []).length;
+            const plCnt = playlists.length;
+            factCheck = analyzeEvents(oauthEvents, `Google 로그인 통합 분석 (구독 ${subCnt} · 좋아요 ${likeCnt} · 재생목록 ${plCnt})`);
+            const surveyStatusEl = document.getElementById("survey-oauth-status");
+            if (surveyStatusEl) {
+              surveyStatusEl.textContent = `✓ 유튜브 구독(${subCnt})·좋아요(${likeCnt})·재생목록(${plCnt}) 수집 완료`;
+            }
+            if (stayOnSurvey && currentPage === "survey") {
+              showToast("유튜브 데이터 수집 완료! 설문을 마치면 바로 통합됩니다.");
+            } else {
+              renderResult();
+              switchPage("result");
+              showBoxMsg(`✓ Google 로그인 분석 완료! (구독 ${subCnt}개 · 좋아요 ${likeCnt}개 · 재생목록 ${plCnt}개)`);
+              showToast("Google 로그인 분석이 완료됐어요!");
+            }
+          } catch (e) {
+            showBoxMsg(`YouTube OAuth 오류: ${e instanceof Error ? e.message : "조회 실패"}`, true);
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: "consent" });
+    }
+
+    async function fetchDriveTakeoutFiles() {
+      const box = document.getElementById("gdrive-files-box");
+      const showBoxMsg = (msg, isErr = false) => {
+        box.classList.remove("hidden");
+        box.innerHTML = `<p class="font-mono text-[11px] font-bold ${isErr ? "text-red-600" : "text-neutral-700"}">${msg}</p>`;
+      };
+
+      const cid = document.getElementById("gdrive-client-id-input").value.trim();
+      if (!cid) {
+        showBoxMsg("Google OAuth Client ID(...apps.googleusercontent.com)를 먼저 입력해 주세요.", true);
+        return;
+      }
+      gdriveClientId = cid;
+      try { localStorage.setItem("unbelievable_gdrive_client_id_v1", cid); } catch (_) {}
+
+      if (!window.google?.accounts?.oauth2) {
+        showBoxMsg("Google 로그인 스크립트를 불러오는 중입니다. 잠시 후 다시 눌러 주세요.", true);
+        return;
+      }
+
+      showBoxMsg("Google 로그인 창에서 Drive 읽기 권한을 허용해 주세요...");
+
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: cid,
+        scope: "https://www.googleapis.com/auth/drive.readonly",
+        callback: async (tokenResp) => {
+          if (tokenResp.error || !tokenResp.access_token) {
+            showBoxMsg(`Google 인증 실패: ${tokenResp.error_description || tokenResp.error || "권한이 거부되었습니다."}`, true);
+            return;
+          }
+          const token = tokenResp.access_token;
+          showBoxMsg("Google Drive에서 Takeout 압축파일을 검색하는 중...");
+          try {
+            const q = encodeURIComponent("name contains 'takeout' and mimeType='application/zip' and trashed=false");
+            const url = `https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime desc&pageSize=8&fields=files(id,name,size,createdTime)`;
+            const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+            const json = await res.json();
+            if (!res.ok) {
+              showBoxMsg(`Drive 조회 실패: ${json?.error?.message || res.status}`, true);
+              return;
+            }
+            const files = json.files || [];
+            if (!files.length) {
+              showBoxMsg("Drive에서 'takeout-*.zip' 파일을 찾지 못했어요. Takeout에서 'Google Drive에 추가' 완료 메일이 왔는지 확인해 주세요.", true);
+              return;
+            }
+            box.classList.remove("hidden");
+            box.innerHTML = `
+              <p class="font-mono text-[11px] font-bold text-neutral-800">발견된 Takeout 파일 (클릭하면 바로 분석합니다):</p>
+              <div class="grid gap-1.5 sm:grid-cols-2">
+                ${files.map((f) => `
+                  <button type="button" data-drive-id="${f.id}" data-drive-name="${f.name.replace(/"/g, '&quot;')}" class="gdrive-pick-btn flex items-center justify-between gap-2 border border-neutral-900 bg-neutral-50 px-3 py-2 text-left hover:bg-neutral-900 hover:text-white transition">
+                    <div class="min-w-0">
+                      <p class="truncate font-mono text-xs font-bold">${f.name}</p>
+                      <p class="font-mono text-[10px] opacity-75">${new Date(f.createdTime).toLocaleString("ko-KR")} · ${formatBytes(f.size)}</p>
+                    </div>
+                    <span class="shrink-0 font-mono text-[11px] font-black">분석 →</span>
+                  </button>
+                `).join("")}
+              </div>
+            `;
+            box.querySelectorAll(".gdrive-pick-btn").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const fid = btn.getAttribute("data-drive-id");
+                const fname = btn.getAttribute("data-drive-name") || "takeout.zip";
+                const statusEl = document.getElementById("takeout-status");
+                statusEl.classList.remove("hidden");
+                statusEl.textContent = `Drive에서 '${fname}' 다운로드 및 분석 중...`;
+                try {
+                  const mediaRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fid)}?alt=media`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                  });
+                  if (!mediaRes.ok) throw new Error(`Drive 파일 다운로드 실패 (${mediaRes.status})`);
+                  const blob = await mediaRes.blob();
+                  const fileObj = new File([blob], fname, { type: "application/zip" });
+                  await handleTakeoutFiles([fileObj]);
+                } catch (err) {
+                  statusEl.classList.add("hidden");
+                  showBoxMsg(err instanceof Error ? err.message : "Drive 파일 읽기 오류", true);
+                }
+              });
+            });
+          } catch (e) {
+            showBoxMsg(e instanceof Error ? e.message : "Drive 검색 중 오류", true);
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: "consent" });
+    }
 
     function buildSbHeaders(extra = {}) {
       const h = { apikey: sbConfig.anonKey, ...extra };
@@ -1352,6 +1651,12 @@
           searchCount++;
           const qTxt = (ev.title || "").trim();
           if (qTxt) searchCounts[qTxt] = (searchCounts[qTxt] || 0) + 1;
+        } else if (act === "like") {
+          watchCount++;
+          if (isShort) shortsCount++;
+          else stdCount++;
+          if (STIMULUS_TITLE_PATTERN.test(ev.title || "")) stimulusHits++;
+          consTopics[topic] = (consTopics[topic] || 0) + 1;
         } else if (act === "subscription") {
           subCount++;
           subTopics[topic] = (subTopics[topic] || 0) + 1;
@@ -2582,12 +2887,67 @@
       document.getElementById("nav-types").addEventListener("click", () => switchPage("types"));
 
       // Landing CTAs
-      document.getElementById("btn-start-survey").addEventListener("click", () => {
+      function startSurveyFlow(withGoogleLogin) {
         surveyQuestions = [...BASE_QUESTIONS];
         qIndex = 0;
         surveyAnswers = {};
-        renderSurveyQuestion();
-        switchPage("survey");
+        factCheck = null;
+        const banner = document.getElementById("survey-oauth-banner");
+        const statusTxt = document.getElementById("survey-oauth-status");
+        if (withGoogleLogin) {
+          banner.classList.remove("hidden");
+          banner.classList.add("flex");
+          statusTxt.textContent = "● Google 로그인 창 확인 중... (로그인 후 백그라운드 수집)";
+          renderSurveyQuestion();
+          switchPage("survey");
+          runYoutubeOAuthLight(true);
+        } else {
+          banner.classList.add("hidden");
+          renderSurveyQuestion();
+          switchPage("survey");
+        }
+      }
+
+      document.getElementById("btn-start-survey").addEventListener("click", () => {
+        const cid = document.getElementById("gdrive-client-id-input")?.value.trim() || gdriveClientId;
+        if (cid) {
+          startSurveyFlow(true);
+        } else {
+          const modal = document.getElementById("oauth-prompt-modal");
+          const modalInput = document.getElementById("modal-client-id-input");
+          if (modalInput && gdriveClientId) modalInput.value = gdriveClientId;
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+        }
+      });
+
+      document.getElementById("btn-survey-no-login").addEventListener("click", () => startSurveyFlow(false));
+
+      document.getElementById("modal-close-btn").addEventListener("click", () => {
+        const modal = document.getElementById("oauth-prompt-modal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      });
+      document.getElementById("modal-skip-login-btn").addEventListener("click", () => {
+        const modal = document.getElementById("oauth-prompt-modal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        startSurveyFlow(false);
+      });
+      document.getElementById("modal-google-start-btn").addEventListener("click", () => {
+        const cid = document.getElementById("modal-client-id-input").value.trim();
+        if (!cid) {
+          showToast("Google OAuth Client ID를 입력해 주세요.");
+          return;
+        }
+        gdriveClientId = cid;
+        try { localStorage.setItem("unbelievable_gdrive_client_id_v1", cid); } catch (_) {}
+        const gInput = document.getElementById("gdrive-client-id-input");
+        if (gInput) gInput.value = cid;
+        const modal = document.getElementById("oauth-prompt-modal");
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+        startSurveyFlow(true);
       });
       document.getElementById("btn-start-takeout").addEventListener("click", () => {
         renderResult();
@@ -2676,6 +3036,11 @@
       });
 
       // Supabase & Step 2 UI bindings
+      const gdriveInputEl = document.getElementById("gdrive-client-id-input");
+      if (gdriveClientId && gdriveInputEl) gdriveInputEl.value = gdriveClientId;
+      document.getElementById("btn-drive-fetch").addEventListener("click", fetchDriveTakeoutFiles);
+      document.getElementById("btn-yt-oauth-light").addEventListener("click", () => runYoutubeOAuthLight(false));
+
       const sbUrlEl = document.getElementById("sb-url-input");
       const sbKeyEl = document.getElementById("sb-key-input");
       const ytKeyEl = document.getElementById("yt-apikey-input");
