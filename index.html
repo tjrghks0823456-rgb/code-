@@ -350,9 +350,14 @@
             </div>
             <p id="yt-enrich-status" class="hidden font-mono text-[11px] font-bold text-neutral-800 bg-white border border-neutral-300 px-3 py-2"></p>
             <div id="db-overrides-box" class="hidden border border-neutral-300 bg-white p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-mono text-[11px] font-black text-neutral-900">📋 분류된 채널 목록 (여기서 바로 수정 시 DB 즉시 반영)</span>
-                <span id="db-overrides-count" class="font-mono text-[10px] text-neutral-500"></span>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-[11px] font-black text-neutral-900">📋 분류된 채널 목록 (여기서 바로 수정·삭제 시 DB 즉시 반영)</span>
+                <div class="flex items-center gap-2">
+                  <button id="btn-clean-shorts-db" type="button" class="border border-red-600 bg-red-50 px-2 py-0.5 font-mono text-[10px] font-bold text-red-700 hover:bg-red-600 hover:text-white transition">
+                    쇼츠 채널 일괄 정리
+                  </button>
+                  <span id="db-overrides-count" class="font-mono text-[10px] text-neutral-500"></span>
+                </div>
               </div>
               <div id="db-overrides-grid" class="grid gap-1.5 sm:grid-cols-2 max-h-52 overflow-y-auto pr-1"></div>
             </div>
@@ -400,7 +405,7 @@
           </div>
           <div class="border border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-neutral-500">TOP INTERESTS</span>
-            <h4 class="mt-1 text-base font-black">내 관심사가 가장 많은 분야</h4>
+            <h4 class="mt-1 text-base font-black">내 롱폼 관심사 TOP 분야</h4>
             <div id="top-interests-donut" class="mt-4"></div>
           </div>
         </div>
@@ -1255,6 +1260,18 @@
       } catch (_) {}
     }
 
+    function getChannelFormatTag(chName) {
+      if (!lastAnalyzedEvents) return null;
+      let longC = 0, shortC = 0;
+      for (const ev of lastAnalyzedEvents) {
+        if (ev.channel_name !== chName || ev.action_type === "search" || ev.action_type === "subscription") continue;
+        if (ev._isShort) shortC++;
+        else longC++;
+      }
+      if (longC === 0 && shortC === 0) return null;
+      return longC >= 2 || longC >= shortC ? "long" : "short";
+    }
+
     function renderDbOverrides() {
       const box = document.getElementById("db-overrides-box");
       const grid = document.getElementById("db-overrides-grid");
@@ -1267,14 +1284,28 @@
       }
       box.classList.remove("hidden");
       countEl.textContent = `총 ${entries.length}개`;
-      grid.innerHTML = entries.map(([ch, topic]) => `
-        <div class="flex items-center justify-between gap-2 border border-neutral-200 bg-neutral-50 px-2.5 py-1.5">
-          <span class="truncate text-xs font-bold text-neutral-900" title="${ch.replace(/"/g, '&quot;')}">${ch}</span>
-          <select data-db-ch="${ch.replace(/"/g, '&quot;')}" class="db-ov-select shrink-0 border border-neutral-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-800">
-            ${ALL_TOPICS.map((t) => `<option value="${t}" ${topic === t ? "selected" : ""}>${t}</option>`).join("")}
-          </select>
-        </div>
-      `).join("");
+      grid.innerHTML = entries.map(([ch, topic]) => {
+        const fmt = getChannelFormatTag(ch);
+        const badge = fmt === "short"
+          ? `<span class="shrink-0 bg-red-100 text-red-700 px-1 py-0.5 font-mono text-[9px] font-black">쇼츠</span>`
+          : fmt === "long"
+          ? `<span class="shrink-0 bg-neutral-900 text-white px-1 py-0.5 font-mono text-[9px] font-black">롱폼</span>`
+          : "";
+        return `
+          <div class="flex items-center justify-between gap-1.5 border border-neutral-200 bg-neutral-50 px-2.5 py-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              ${badge}
+              <span class="truncate text-xs font-bold text-neutral-900" title="${ch.replace(/"/g, '&quot;')}">${ch}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <select data-db-ch="${ch.replace(/"/g, '&quot;')}" class="db-ov-select border border-neutral-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-800">
+                ${ALL_TOPICS.map((t) => `<option value="${t}" ${topic === t ? "selected" : ""}>${t}</option>`).join("")}
+              </select>
+              <button type="button" data-db-del="${ch.replace(/"/g, '&quot;')}" title="목록 및 DB에서 삭제" class="db-ov-del px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-400 hover:text-red-600">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
       grid.querySelectorAll(".db-ov-select").forEach((sel) => {
         sel.addEventListener("change", (e) => {
           const chName = e.target.getAttribute("data-db-ch");
@@ -1289,6 +1320,21 @@
           }
           updateSbBadge(Boolean(sbConfig.url && sbConfig.anonKey), `Supabase 연결됨 (${Object.keys(channelTopicOverrides).length}개 채널)`);
           showToast(`'${chName}' → '${newTopic}' 수정 & DB 저장 완료!`);
+        });
+      });
+      grid.querySelectorAll(".db-ov-del").forEach((btn) => {
+        btn.addEventListener("click", async (e) => {
+          const chName = e.target.getAttribute("data-db-del");
+          if (!chName) return;
+          delete channelTopicOverrides[chName];
+          saveChannelOverrides();
+          await deleteSupabaseFeedback(chName);
+          if (lastAnalyzedEvents) {
+            factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+            renderResult();
+          }
+          updateSbBadge(Boolean(sbConfig.url && sbConfig.anonKey), `Supabase 연결됨 (${Object.keys(channelTopicOverrides).length}개 채널)`);
+          showToast(`'${chName}' 채널을 목록에서 삭제했어요.`);
         });
       });
     }
@@ -1331,6 +1377,17 @@
           method: "POST",
           headers: buildSbHeaders({ "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" }),
           body: JSON.stringify({ channel_name: channelName, topic, source, updated_at: new Date().toISOString() })
+        });
+      } catch (_) {}
+    }
+
+    async function deleteSupabaseFeedback(channelName) {
+      if (!sbConfig.url || !sbConfig.anonKey) return;
+      const base = sbConfig.url.replace(/\/$/, "");
+      try {
+        await fetch(`${base}/rest/v1/content_classification_feedback?channel_name=eq.${encodeURIComponent(channelName)}`, {
+          method: "DELETE",
+          headers: buildSbHeaders()
         });
       } catch (_) {}
     }
@@ -1605,7 +1662,7 @@
       const channelInferredTopics = buildChannelTopicMap(events);
       let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, stdCount = 0;
       let timedWatch = 0, nightWatch = 0, consecShorts = 0, repeatedShorts = 0, stimulusHits = 0;
-      const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, subTopics = {}, consTopics = {};
+      const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {};
       const hourlyCounts = new Array(24).fill(0);
       const searchCounts = {};
       const videoVisitCounts = {};
@@ -1661,6 +1718,7 @@
           }
           if (STIMULUS_TITLE_PATTERN.test(ev.title || "")) stimulusHits++;
           consTopics[topic] = (consTopics[topic] || 0) + 1;
+          if (!isShort) longConsTopics[topic] = (longConsTopics[topic] || 0) + 1;
         } else if (act === "search") {
           searchCount++;
           const qTxt = (ev.title || "").trim();
@@ -1685,10 +1743,17 @@
           }
         }
         topicDist[topic] = (topicDist[topic] || 0) + 1;
+        if ((act === "view" || act === "watch") && !isShort) {
+          longTopicDist[topic] = (longTopicDist[topic] || 0) + 1;
+        }
       }
 
-      const chBal = hhiBalance(chDist);
-      const tpBal = entropyDiversity(topicDist);
+      const useLongOnly = stdCount >= 3 && Object.keys(longChDist).length >= 2;
+      const activeChForScore = useLongOnly ? longChDist : chDist;
+      const activeTpForScore = useLongOnly ? longTopicDist : topicDist;
+      const activeConsTopics = useLongOnly ? longConsTopics : consTopics;
+      const chBal = hhiBalance(activeChForScore);
+      const tpBal = entropyDiversity(activeTpForScore);
       const concParts = [];
       if (chBal !== null) concParts.push(100 - chBal);
       if (tpBal !== null) concParts.push(100 - tpBal);
@@ -1739,19 +1804,19 @@
 
       // Ideal vs Real
       const subTotal = Object.values(subTopics).reduce((a, b) => a + b, 0);
-      const consTotal = Object.values(consTopics).reduce((a, b) => a + b, 0);
+      const consTotal = Object.values(activeConsTopics).reduce((a, b) => a + b, 0);
       let idealVsReal = { available: false, alignmentScore: null, gapMessage: "", breakdown: [] };
       if (subTotal > 0 && consTotal > 0) {
-        const allKeys = Array.from(new Set([...Object.keys(subTopics), ...Object.keys(consTopics)]));
+        const allKeys = Array.from(new Set([...Object.keys(subTopics), ...Object.keys(activeConsTopics)]));
         let dot = 0, nA = 0, nB = 0;
         for (const k of allKeys) {
-          const a = subTopics[k] || 0, b = consTopics[k] || 0;
+          const a = subTopics[k] || 0, b = activeConsTopics[k] || 0;
           dot += a * b; nA += a * a; nB += b * b;
         }
         const cos = (nA > 0 && nB > 0) ? dot / (Math.sqrt(nA) * Math.sqrt(nB)) : 0;
         const alignmentScore = Math.round(cos * 1000) / 10;
         const idealTop = Object.entries(subTopics).sort((a, b) => b[1] - a[1])[0][0];
-        const realTop = Object.entries(consTopics).sort((a, b) => b[1] - a[1])[0][0];
+        const realTop = Object.entries(activeConsTopics).sort((a, b) => b[1] - a[1])[0][0];
         const gapMessage = idealTop === realTop && alignmentScore >= 70
           ? `구독과 실제 시청 모두 '${realTop}' 중심! 이상과 현실이 일치하는 일편단심형이에요.`
           : idealTop !== realTop
@@ -1759,7 +1824,7 @@
           : `대표 취향은 '${realTop}'이지만 구독 외 다른 분야로도 꽤 넓게 새어나가고 있어요.`;
         const breakdown = allKeys.map((t) => {
           const sp = Math.round(((subTopics[t] || 0) / subTotal) * 100);
-          const cp = Math.round(((consTopics[t] || 0) / consTotal) * 100);
+          const cp = Math.round(((activeConsTopics[t] || 0) / consTotal) * 100);
           return { topic: t, subscription_pct: sp, consumption_pct: cp, diff_pct: cp - sp };
         }).sort((a, b) => Math.abs(b.diff_pct) - Math.abs(a.diff_pct)).slice(0, 5);
 
@@ -1789,8 +1854,8 @@
         shortCount: shortChDist[name] || 0,
         topic: channelTopicOverrides[name] || channelInferredTopics[name] || estimateTopic(name)
       }));
-      const totalCons = Math.max(1, Object.values(consTopics).reduce((a, b) => a + b, 0));
-      const topInterests = Object.entries(consTopics).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, c]) => ({ name, pct: `${Math.round((c / totalCons) * 100)}%` }));
+      const totalCons = Math.max(1, Object.values(activeConsTopics).reduce((a, b) => a + b, 0));
+      const topInterests = Object.entries(activeConsTopics).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, c]) => ({ name, pct: `${Math.round((c / totalCons) * 100)}%` }));
 
       const badges = [];
       if (nightPct >= 30) badges.push("🌙 새벽 감성 올빼미");
@@ -3111,6 +3176,27 @@
         runStep2TopicDetailsEnrich();
       });
 
+      document.getElementById("btn-clean-shorts-db").addEventListener("click", async () => {
+        if (!lastAnalyzedEvents) {
+          showToast("Takeout 파일을 먼저 올린 뒤 실행하면 쇼츠 전용 채널을 자동 판별해 정리합니다.");
+          return;
+        }
+        const toDelete = Object.keys(channelTopicOverrides).filter((ch) => getChannelFormatTag(ch) === "short");
+        if (!toDelete.length) {
+          showToast("정리할 쇼츠 전용 채널이 없습니다.");
+          return;
+        }
+        for (const ch of toDelete) {
+          delete channelTopicOverrides[ch];
+          await deleteSupabaseFeedback(ch);
+        }
+        saveChannelOverrides();
+        factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+        renderResult();
+        updateSbBadge(Boolean(sbConfig.url && sbConfig.anonKey), `Supabase 연결됨 (${Object.keys(channelTopicOverrides).length}개 채널)`);
+        showToast(`쇼츠 전용 채널 ${toDelete.length}개를 정리했어요!`);
+      });
+
       document.getElementById("btn-copy-sql").addEventListener("click", async () => {
         const sql = `CREATE TABLE IF NOT EXISTS public.content_classification_feedback (
   channel_name TEXT PRIMARY KEY,
@@ -3122,7 +3208,8 @@ ALTER TABLE public.content_classification_feedback ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Allow public read" ON public.content_classification_feedback FOR SELECT USING (true);
 CREATE POLICY "Allow public upsert" ON public.content_classification_feedback FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow public update" ON public.content_classification_feedback FOR UPDATE USING (true);
-GRANT SELECT, INSERT, UPDATE ON public.content_classification_feedback TO anon, authenticated;`;
+CREATE POLICY "Allow public delete" ON public.content_classification_feedback FOR DELETE USING (true);
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.content_classification_feedback TO anon, authenticated;`;
         try {
           if (navigator.clipboard) await navigator.clipboard.writeText(sql);
           else throw new Error("fallback");
