@@ -464,7 +464,19 @@
           </div>
         </div>
 
-        <!-- Takeout 세부 분석: 시간대별 리듬 & 검색어 TOP & 재시청 영상 -->
+        <!-- YouTube Music 제외 토글 & 스트릭 요약 바 -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border border-neutral-900 bg-neutral-50 px-4 py-3">
+          <div class="flex flex-wrap items-center gap-3 font-mono text-xs">
+            <span class="font-black text-neutral-900">🔥 최장 연속 시청 스트릭: <span id="stat-streak" class="text-red-600">0일</span></span>
+            <span id="music-skipped-note" class="text-[11px] text-neutral-500"></span>
+          </div>
+          <label class="inline-flex cursor-pointer items-center gap-2 font-mono text-xs font-bold text-neutral-900">
+            <input id="toggle-exclude-music" type="checkbox" class="h-4 w-4 accent-red-600 cursor-pointer" />
+            <span>YouTube Music 기록 제외하고 보기</span>
+          </label>
+        </div>
+
+        <!-- Takeout 세부 분석: 시간대별 리듬 & 요일별 리듬 & 과거→최근 취향 변화 -->
         <div class="grid gap-4 md:grid-cols-2">
           <div class="border border-neutral-900 bg-white p-5">
             <div class="flex items-center justify-between border-b border-neutral-200 pb-2.5">
@@ -477,6 +489,16 @@
             <div id="hourly-bars-box" class="mt-4 flex h-28 items-end gap-1"></div>
             <div class="mt-1.5 flex justify-between font-mono text-[10px] text-neutral-400">
               <span>00시</span><span>06시</span><span>12시</span><span>18시</span><span>23시</span>
+            </div>
+            <div class="mt-5 border-t border-neutral-200 pt-4">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono text-[11px] font-bold text-neutral-600">WEEKDAY PATTERN · 요일별 시청</span>
+                <span id="peak-weekday-badge" class="font-mono text-[11px] font-bold text-red-600"></span>
+              </div>
+              <div id="weekday-bars-box" class="grid grid-cols-7 gap-1.5 h-16 items-end"></div>
+              <div class="mt-1 grid grid-cols-7 text-center font-mono text-[10px] text-neutral-500">
+                <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+              </div>
             </div>
           </div>
 
@@ -492,6 +514,10 @@
             <div class="border-t border-neutral-200 pt-3">
               <p class="font-mono text-[11px] font-bold text-neutral-500 mb-1.5">2회 이상 다시 본 영상</p>
               <ul id="top-rewatched-list" class="space-y-1 text-xs text-neutral-700"></ul>
+            </div>
+            <div class="border-t border-neutral-200 pt-3">
+              <p class="font-mono text-[11px] font-bold text-red-600 mb-1">TREND SHIFT · 과거 → 최근 취향 변화</p>
+              <p id="trend-shift-text" class="text-xs leading-relaxed text-neutral-800"></p>
             </div>
           </div>
         </div>
@@ -975,6 +1001,7 @@
     ];
 
     const ALL_TOPICS = [...TOPIC_RULES.map((r) => r.topic), "일상·기타"];
+    let excludeYoutubeMusic = false;
     let channelTopicOverrides = {};
     let lastAnalyzedEvents = null;
     let lastAnalyzedLabel = "";
@@ -1656,14 +1683,18 @@
       return inferred;
     }
 
-    function analyzeEvents(events, sourceLabel) {
-      lastAnalyzedEvents = events;
+    function analyzeEvents(rawEvents, sourceLabel) {
+      lastAnalyzedEvents = rawEvents;
       lastAnalyzedLabel = sourceLabel;
+      const musicSkipped = excludeYoutubeMusic ? rawEvents.filter((e) => e.is_music).length : 0;
+      const events = excludeYoutubeMusic ? rawEvents.filter((e) => !e.is_music) : rawEvents;
       const channelInferredTopics = buildChannelTopicMap(events);
       let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, stdCount = 0;
       let timedWatch = 0, nightWatch = 0, consecShorts = 0, repeatedShorts = 0, stimulusHits = 0;
       const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {};
       const hourlyCounts = new Array(24).fill(0);
+      const weekdayCounts = new Array(7).fill(0);
+      const activeDaySet = new Set();
       const searchCounts = {};
       const videoVisitCounts = {};
       const watchEvents = [];
@@ -1713,6 +1744,8 @@
               timedWatch++;
               const h = dt.getHours();
               hourlyCounts[h]++;
+              weekdayCounts[dt.getDay()]++;
+              activeDaySet.add(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
               if (h >= 0 && h < 6) nightWatch++;
             }
           }
@@ -1877,6 +1910,57 @@
           stimulusPct,
           badges,
           hourlyCounts,
+          weekdayCounts,
+          musicSkipped,
+          longestStreak: (() => {
+            const days = Array.from(activeDaySet).sort();
+            if (!days.length) return 0;
+            let maxS = 1, curS = 1;
+            for (let i = 1; i < days.length; i++) {
+              const prev = new Date(days[i - 1]).getTime();
+              const cur = new Date(days[i]).getTime();
+              if (Math.round((cur - prev) / 86400000) === 1) {
+                curS++;
+                if (curS > maxS) maxS = curS;
+              } else {
+                curS = 1;
+              }
+            }
+            return maxS;
+          })(),
+          trendShift: (() => {
+            const longTimed = watchEvents
+              .filter((w) => !w._isShort && w.event_time)
+              .map((w) => ({
+                t: new Date(w.event_time).getTime(),
+                topic: (w.channel_name && channelTopicOverrides[w.channel_name]) || w.topic,
+                ch: w.channel_name
+              }))
+              .filter((x) => !Number.isNaN(x.t))
+              .sort((a, b) => a.t - b.t);
+            if (longTimed.length < 10) return null;
+            const mid = Math.floor(longTimed.length / 2);
+            const past = longTimed.slice(0, mid);
+            const recent = longTimed.slice(mid);
+            const countTopics = (arr) => {
+              const m = {};
+              arr.forEach((x) => { if (x.topic && x.topic !== "일상·기타") m[x.topic] = (m[x.topic] || 0) + 1; });
+              return m;
+            };
+            const pMap = countTopics(past), rMap = countTopics(recent);
+            const pTot = Math.max(1, Object.values(pMap).reduce((a, b) => a + b, 0));
+            const rTot = Math.max(1, Object.values(rMap).reduce((a, b) => a + b, 0));
+            const allT = Array.from(new Set([...Object.keys(pMap), ...Object.keys(rMap)]));
+            const diffs = allT.map((tp) => {
+              const pp = Math.round(((pMap[tp] || 0) / pTot) * 100);
+              const rp = Math.round(((rMap[tp] || 0) / rTot) * 100);
+              return { topic: tp, pastPct: pp, recentPct: rp, diff: rp - pp };
+            }).sort((a, b) => b.diff - a.diff);
+            const risingChMap = {};
+            recent.forEach((x) => { if (x.ch) risingChMap[x.ch] = (risingChMap[x.ch] || 0) + 1; });
+            const topRecentCh = Object.entries(risingChMap).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+            return { rising: diffs[0] || null, falling: diffs[diffs.length - 1] || null, topRecentCh };
+          })(),
           topSearches: Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 8),
           topRewatched: Object.entries(videoVisitCounts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4)
         },
@@ -1972,7 +2056,8 @@
         else if (raw.endsWith("을(를) 시청했습니다.")) { action_type = "view"; title = raw.replace(/을\(를\) 시청했습니다\.$/, ""); }
         else if (raw.endsWith("을(를) 검색했습니다.")) { action_type = "search"; title = raw.replace(/을\(를\) 검색했습니다\.$/, ""); }
         const ch = Array.isArray(item.subtitles) && item.subtitles[0]?.name ? item.subtitles[0].name : "";
-        out.push({ action_type, title: title.trim(), title_url: item.titleUrl || "", channel_name: ch, event_time: item.time || null });
+        const isMusicJson = item.header === "YouTube Music" || (item.titleUrl || "").includes("music.youtube.com");
+        out.push({ action_type, title: title.trim(), title_url: item.titleUrl || "", channel_name: ch, is_music: isMusicJson, event_time: item.time || null });
       }
       return out;
     }
@@ -2062,6 +2147,7 @@
           title_url: links[0].href,
           channel_name: channelLink ? channelLink.txt : (!isSearchEntry && links[1] ? links[1].txt : ""),
           channel_id: chIdMatch ? chIdMatch[1] : "",
+          is_music: blk.includes("YouTube Music") || links[0].href.includes("music.youtube.com"),
           event_time
         });
 
@@ -2512,7 +2598,33 @@
         const maxH = Math.max(1, ...hc);
         const peakH = hc.indexOf(Math.max(...hc));
         const hasTimed = hc.some((v) => v > 0);
+        document.getElementById("stat-streak").textContent = `${factCheck.rhythm.longestStreak || 0}일`;
+        document.getElementById("music-skipped-note").textContent = factCheck.rhythm.musicSkipped
+          ? `(YouTube Music ${factCheck.rhythm.musicSkipped}건 제외됨)`
+          : "";
         document.getElementById("peak-hour-badge").textContent = hasTimed ? `피크 타임: ${peakH}시 (${hc[peakH]}건)` : "시간 정보 없음";
+
+        const wc = factCheck.rhythm.weekdayCounts || [0,0,0,0,0,0,0];
+        const maxW = Math.max(1, ...wc);
+        const peakW = wc.indexOf(Math.max(...wc));
+        const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+        document.getElementById("peak-weekday-badge").textContent = wc.some((v) => v > 0) ? `${dayNames[peakW]}요일 최다 (${wc[peakW]}건)` : "";
+        document.getElementById("weekday-bars-box").innerHTML = wc.map((cnt, dIdx) => {
+          const pct = Math.max(6, Math.round((cnt / maxW) * 100));
+          return `<div title="${dayNames[dIdx]}요일: ${cnt}건" class="${dIdx === peakW && cnt > 0 ? "bg-red-600" : "bg-neutral-800"} w-full transition-all" style="height:${wc.some((v) => v > 0) ? pct : 8}%"></div>`;
+        }).join("");
+
+        const tsObj = factCheck.rhythm.trendShift;
+        const tsEl = document.getElementById("trend-shift-text");
+        if (tsObj && tsObj.rising) {
+          const rPart = tsObj.rising.diff > 0
+            ? `이전 대비 최근 롱폼에서 <strong>'${tsObj.rising.topic}'</strong> 비중이 <strong class="text-red-600">+${tsObj.rising.diff}%p</strong> 늘었어요.`
+            : `이전과 최근 모두 <strong>'${tsObj.rising.topic}'</strong> 비중이 꾸준히 유지되고 있어요.`;
+          const chPart = tsObj.topRecentCh ? ` 최근 가장 자주 찾은 롱폼 채널은 <strong>'${tsObj.topRecentCh}'</strong>입니다.` : "";
+          tsEl.innerHTML = rPart + chPart;
+        } else {
+          tsEl.textContent = "시간 정보가 포함된 롱폼 기록이 10건 이상 모이면 과거 대비 최근 취향 변화를 분석해 드려요.";
+        }
         document.getElementById("hourly-bars-box").innerHTML = hc.map((cnt, h) => {
           const pct = Math.max(4, Math.round((cnt / maxH) * 100));
           const isNight = h >= 0 && h < 6;
@@ -3084,6 +3196,14 @@
       });
 
       // Result controls
+      document.getElementById("toggle-exclude-music").addEventListener("change", (e) => {
+        excludeYoutubeMusic = Boolean(e.target.checked);
+        if (lastAnalyzedEvents) {
+          factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+          renderResult();
+          showToast(excludeYoutubeMusic ? "YouTube Music 기록을 제외하고 다시 계산했어요." : "YouTube Music 기록을 다시 포함했어요.");
+        }
+      });
       document.getElementById("btn-scroll-takeout").addEventListener("click", () => {
         document.getElementById("takeout-panel")?.scrollIntoView({ behavior: "smooth", block: "center" });
       });
