@@ -109,7 +109,7 @@
                   <div class="space-y-1 border-y border-neutral-200 py-2 font-mono text-[11px]">
                     <div class="flex justify-between gap-2"><span class="text-neutral-500 shrink-0">이력서(겉)</span><span class="font-bold truncate">IT·개발 리서치팀</span></div>
                     <div class="flex justify-between gap-2"><span class="text-neutral-500 shrink-0">실제 발령</span><span class="font-bold text-red-600 truncate">새벽 쇼츠 순찰대</span></div>
-                    <div class="flex justify-between gap-2"><span class="text-neutral-500 shrink-0">3축 스펙</span><span class="font-bold">78 · 18 · 34</span></div>
+                    <div class="flex justify-between gap-2"><span class="text-neutral-500 shrink-0">성향 비율</span><span class="font-bold">한우물 78% · 숏폼 82%</span></div>
                   </div>
                   <p class="font-mono text-[10px] text-neutral-500">TOP: 01 침착맨 · 02 피식대학 · 03 숏폼먹방</p>
                 </div>
@@ -234,11 +234,11 @@
             <p id="res-oneliner" class="text-sm text-neutral-300"></p>
             <p id="res-tags" class="font-mono text-xs text-neutral-400"></p>
           </div>
-          <div class="flex shrink-0 flex-col gap-2 sm:items-end">
-            <button id="btn-download-png" type="button" class="border border-red-500 bg-red-600 px-5 py-3 text-xs font-black text-white hover:bg-red-700">
+          <div class="flex shrink-0 flex-col gap-2 sm:w-44">
+            <button id="btn-download-png" type="button" class="w-full border border-red-500 bg-red-600 px-4 py-3 text-center text-xs font-black text-white hover:bg-red-700 transition">
               유튜브 ID 카드 저장 ↓
             </button>
-            <button id="btn-copy-result" type="button" class="border border-white bg-white px-5 py-3 text-xs font-black text-neutral-950 hover:bg-neutral-200">
+            <button id="btn-copy-result" type="button" class="w-full border border-white bg-white px-4 py-3 text-center text-xs font-black text-neutral-950 hover:bg-neutral-200 transition">
               내 결과 문구 복사
             </button>
           </div>
@@ -291,25 +291,21 @@
           </div>
         </div>
 
-                <!-- Google Drive Takeout 자동 불러오기 -->
+        <!-- Google 계정 연결 & Drive Takeout 자동 불러오기 -->
         <div class="mt-4 border-2 border-neutral-900 bg-white p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span class="font-mono text-[11px] font-black text-red-600">DRIVE AUTO-IMPORT · 다운로드 없이 바로 읽기</span>
-              <p class="text-xs font-bold text-neutral-900 mt-0.5">Takeout에서 &lsquo;Google Drive에 추가&rsquo;로 내보냈다면, 내 Drive에서 Takeout 압축파일을 바로 찾아옵니다.</p>
+              <span class="font-mono text-[11px] font-black text-red-600">GOOGLE SYNC · 로그인 &amp; DRIVE 자동 불러오기</span>
+              <p class="text-xs font-bold text-neutral-900 mt-0.5">Google 로그인으로 구독·좋아요를 바로 불러오거나, Drive에 저장한 Takeout 압축파일을 가져옵니다.</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button id="btn-yt-oauth-light" type="button" class="border-2 border-red-600 bg-red-600 px-3.5 py-2 font-mono text-xs font-black text-white hover:bg-red-700 transition">
-                Google 로그인 (구독·좋아요·재생목록) →
+                Google 로그인 (구독·좋아요) →
               </button>
               <button id="btn-drive-fetch" type="button" class="border-2 border-neutral-900 bg-neutral-900 px-3.5 py-2 font-mono text-xs font-black text-white shadow-[3px_3px_0px_#dc2626] hover:bg-neutral-800 transition">
                 Drive에서 Takeout 찾기 ↗
               </button>
             </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="gdrive-client-id-input" type="text" placeholder="Google OAuth Client ID (xxxx.apps.googleusercontent.com)" class="flex-1 min-w-[220px] border border-neutral-300 bg-neutral-50 px-3 py-1.5 font-mono text-[11px] focus:border-neutral-900 focus:outline-none" />
-            <span class="font-mono text-[10px] text-neutral-500">Cloud Console → OAuth 클라이언트 ID(승인된 JS 원본에 현재 도메인 추가)</span>
           </div>
           <div id="gdrive-files-box" class="hidden space-y-1.5 border-t border-neutral-200 pt-2.5"></div>
         </div>
@@ -332,10 +328,11 @@
             <p class="text-xs text-neutral-600">
               Supabase URL과 Anon Key를 연결하면 <strong>1클릭 채널 보정 결과</strong>와 <strong>2단계 YouTube topicDetails 분류 캐시</strong>가 DB(<code>content_classification_feedback</code>)에 실시간 저장·공유됩니다.
             </p>
-            <div class="grid gap-2.5 sm:grid-cols-3">
+            <div class="grid gap-2.5 sm:grid-cols-2">
               <input id="sb-url-input" type="url" placeholder="Supabase URL (https://xxx.supabase.co)" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
               <input id="sb-key-input" type="password" placeholder="Supabase Anon Key" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
               <input id="yt-apikey-input" type="password" placeholder="(선택) Gemini API Key (AQ...) 또는 YouTube API Key" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
+              <input id="gdrive-client-id-input" type="text" placeholder="Google OAuth Client ID (기본값 자동 적용)" class="border border-neutral-900 bg-white px-3 py-2 font-mono text-xs focus:outline-none" />
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btn-sb-connect" type="button" class="border border-neutral-900 bg-neutral-900 px-3.5 py-2 font-mono text-xs font-bold text-white hover:bg-neutral-800">
@@ -392,18 +389,18 @@
 
         <!-- 3-Column Highlights -->
         <div class="grid gap-4 md:grid-cols-3">
-          <div class="border border-neutral-900 bg-white p-5">
+          <div class="border-2 border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-red-600">TOP CHANNELS</span>
             <h4 class="mt-1 text-base font-black">최애 롱폼 채널 TOP 5</h4>
             <ul id="top-channels-list" class="mt-3 space-y-2 text-sm"></ul>
           </div>
-          <div class="border border-neutral-900 bg-white p-5">
+          <div class="border-2 border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-neutral-500">MOST WATCHED</span>
             <h4 class="mt-1 text-base font-black">최애 크리에이터</h4>
             <p id="most-watched-name" class="mt-3 text-xl font-black"></p>
             <p id="most-watched-detail" class="mt-2 text-xs leading-relaxed text-neutral-600"></p>
           </div>
-          <div class="border border-neutral-900 bg-white p-5">
+          <div class="border-2 border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-neutral-500">TOP INTERESTS</span>
             <h4 class="mt-1 text-base font-black">내 롱폼 관심사 TOP 분야</h4>
             <div id="top-interests-donut" class="mt-4"></div>
@@ -411,7 +408,7 @@
         </div>
 
         <!-- Ideal vs Real Breakdown -->
-        <div id="ideal-vs-real-card" class="hidden border border-neutral-900 bg-white p-6">
+        <div id="ideal-vs-real-card" class="hidden border-2 border-neutral-900 bg-white p-6">
           <div class="flex flex-col justify-between gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center">
             <div>
               <h4 class="text-base font-black">분야별 구독(이상) vs 실제 시청(현실)</h4>
@@ -619,7 +616,14 @@
 
   <script>
     // =========================================================================
-    // 1. Persona Catalog (from src/data/personaCatalog.ts)
+    // 0. DOM Helpers
+    // =========================================================================
+    const $id = (id) => document.getElementById(id);
+    const setText = (id, text) => { const node = $id(id); if (node) node.textContent = text; };
+    const setHtml = (id, html) => { const node = $id(id); if (node) node.innerHTML = html; };
+
+    // =========================================================================
+    // 1. Persona Catalog & Personalized Portrait Engine
     // =========================================================================
     const PERSONA_CATALOG = {
       LDA: {
@@ -950,7 +954,7 @@
     }
 
     // =========================================================================
-    // 2. 12-Question 시청 성향 Survey + Adaptive Tiebreakers
+    // 2. 12-Question Survey & Adaptive Tiebreakers
     // =========================================================================
     const BASE_QUESTIONS = [
       { id: "q1", kind: "likert", axis: "intent", axisName: "AXIS 03 · 시청 주도권", scene: "SCENE 01 · 아침 이동 중", statement: "지하철이나 버스에서 유튜브를 켜자마자 홈 피드보다 상단 검색창(돋보기)에 먼저 손이 간다.", reverse: false },
@@ -1001,7 +1005,7 @@
     }
 
     // =========================================================================
-    // 3. Analysis Engine (features + scoring + advanced_analytics)
+    // 3. OAuth, Supabase, AI Enrich & Analysis Engine
     // =========================================================================
     const STIMULUS_TITLE_PATTERN = /(\[(속보|충격|단독|결말|요약|레전드|실화|주의|필독)\]|\((속보|충격|단독|실화|소름)\)|1분\s*요약|결말\s*포함|실화냐|미쳤|소름|역대급|[!?]{2,})/;
 
@@ -1065,6 +1069,7 @@
       return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
     }
 
+    // --- 3.1 Google OAuth & Drive Auto-Import ---
     async function runYoutubeOAuthLight(stayOnSurvey = false) {
       const box = document.getElementById("gdrive-files-box");
       const showBoxMsg = (msg, isErr = false) => {
@@ -1285,6 +1290,7 @@
       tokenClient.requestAccessToken({ prompt: "consent" });
     }
 
+    // --- 3.2 Supabase Feedback DB & Inline Overrides ---
     function buildSbHeaders(extra = {}) {
       const h = { apikey: sbConfig.anonKey, ...extra };
       if (sbConfig.anonKey && sbConfig.anonKey.startsWith("eyJ")) {
@@ -1437,6 +1443,7 @@
       } catch (_) {}
     }
 
+    // --- 3.3 Step 2 AI / YouTube Topic Auto-Enrichment ---
     function mapWikiTopicToAppTopic(wikiUrls = [], descText = "") {
       const joined = `${wikiUrls.join(" ").toLowerCase()} ${descText.toLowerCase()}`;
       if (/sport|baseball|soccer|football|basketball/.test(joined)) return "스포츠";
@@ -1650,6 +1657,7 @@
       }
     }
 
+    // --- 3.4 Topic Estimation & Rhythm/Axis Analytics ---
     function estimateTopic(text) {
       const lower = (text || "").toLowerCase();
       for (const r of TOPIC_RULES) {
@@ -2060,7 +2068,7 @@
     }
 
     // =========================================================================
-    // 4. Takeout Parser (.zip / .json / .html)
+    // 4. Google Takeout Parser (.zip / .json / .html / .csv)
     // =========================================================================
     function parseTakeoutJson(arr, defAction = "view") {
       const out = [];
@@ -2263,7 +2271,7 @@
     }
 
     // =========================================================================
-    // 5. State, Navigation & Rendering
+    // 5. App State, Result Rendering & ID Card Export
     // =========================================================================
     let currentPage = "landing";
     let surveyQuestions = [...BASE_QUESTIONS];
@@ -2370,6 +2378,7 @@
       switchPage("result");
     }
 
+    // --- 5.1 Result View Renderer ---
     function renderResult() {
       const activeScores = factCheck ? factCheck.scores : surveyScores;
       const persona = getPersonaByScores(activeScores);
@@ -2781,7 +2790,8 @@
       });
     }
 
-    async function downloadReceiptPng() {
+    // --- 5.2 Horizontal ID Card PNG Exporter ---
+    async function downloadIdCardPng() {
       const activeScores = factCheck ? factCheck.scores : surveyScores;
       const p = getPersonaByScores(activeScores);
 
@@ -2794,11 +2804,13 @@
           if (d > maxD) { maxD = d; topK = k; }
         });
         const isMatch = maxD < 15;
+        const expT = formatAxisTendency(topK, surveyScores[topK]);
+        const actT = formatAxisTendency(topK, factCheck.scores[topK]);
         twist = {
           isMatch,
           text: isMatch
-            ? `설문(${surveyScores[topK]}점)과 실제(${Math.round(factCheck.scores[topK])}점)가 일치!`
-            : `설문 ${names[topK]} ${surveyScores[topK]}점 → 실제 ${Math.round(factCheck.scores[topK])}점 반전!`
+            ? `설문(${expT.sideLabel} ${expT.pct}%)과 실제(${actT.sideLabel} ${actT.pct}%)가 일치!`
+            : `${names[topK]}: 설문 ${expT.sideLabel} ${expT.pct}% → 실제 ${actT.sideLabel} ${actT.pct}% 반전!`
         };
       }
 
@@ -3113,7 +3125,7 @@
     }
 
     // =========================================================================
-    // 6. Init & Event Bindings
+    // 6. Initialization & Event Bindings
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       renderTypesGallery();
@@ -3254,7 +3266,7 @@
         renderSurveyQuestion();
         switchPage("survey");
       });
-      document.getElementById("btn-download-png").addEventListener("click", downloadReceiptPng);
+      document.getElementById("btn-download-png").addEventListener("click", downloadIdCardPng);
       document.getElementById("btn-copy-result").addEventListener("click", async () => {
         const activeScores = factCheck ? factCheck.scores : surveyScores;
         const p = getPersonaByScores(activeScores);
