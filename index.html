@@ -1729,6 +1729,7 @@
           else stdCount++;
           if (STIMULUS_TITLE_PATTERN.test(ev.title || "")) stimulusHits++;
           consTopics[topic] = (consTopics[topic] || 0) + 1;
+          if (!isShort) longConsTopics[topic] = (longConsTopics[topic] || 0) + 1;
         } else if (act === "subscription") {
           subCount++;
           subTopics[topic] = (subTopics[topic] || 0) + 1;
@@ -1743,7 +1744,7 @@
           }
         }
         topicDist[topic] = (topicDist[topic] || 0) + 1;
-        if ((act === "view" || act === "watch") && !isShort) {
+        if ((act === "view" || act === "watch" || act === "like") && !isShort) {
           longTopicDist[topic] = (longTopicDist[topic] || 0) + 1;
         }
       }
@@ -1888,7 +1889,9 @@
         },
         summaryTakeaway: {
           whatAnalyzed: `총 ${events.length.toLocaleString()}건(시청 ${watchCount}건 · 검색 ${searchCount}건)의 유튜브 흔적을 분석했어요.`,
-          soWhat: `실제 기록 기준 쇼츠 비중은 ${Math.round(shortsRatio * 100)}%이고, 심야(00~06시) 시청 비중은 ${nightPct}%로 나타났습니다.`,
+          soWhat: (watchCount > 0 && events.some((e) => (e.action_type || "view") === "view" || e.action_type === "watch" || e.action_type === "search"))
+            ? `실제 기록 기준 쇼츠 비중은 ${Math.round(shortsRatio * 100)}%이고, 심야(00~06시) 시청 비중은 ${nightPct}%로 나타났습니다.`
+            : `좋아요·재생목록 기준 일반 롱폼 ${stdCount}건 · 쇼츠 ${shortsCount}건(쇼츠 비중 ${Math.round(shortsRatio * 100)}%)으로 나타났습니다.`,
           nextAction: idealVsReal.available ? idealVsReal.gapMessage : "설문 점수와의 반전 차이를 아래 3축 비교 카드에서 확인해 보세요."
         }
       };
