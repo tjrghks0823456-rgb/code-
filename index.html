@@ -1095,7 +1095,7 @@
       { topic: "음식·먹방", keywords: ["먹방", "요리", "레시피", "맛집", "편의점", "신상", "라면", "백종원", "디저트", "카페", "고기", "치킨"] }
     ];
 
-    const ALL_TOPICS = [...TOPIC_RULES.map((r) => r.topic), "일상·기타", "쇼츠(제외)"];
+    const ALL_TOPICS = [...TOPIC_RULES.map((r) => r.topic), "일상·기타"];
     let excludeYoutubeMusic = false;
     let channelTopicOverrides = {};
     let sharedSupabaseDict = {};
@@ -1792,6 +1792,12 @@
       return inferred;
     }
 
+    function extractYoutubeVideoId(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== "string") return null;
+      const m = rawUrl.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/|\/embed\/)([a-zA-Z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+
     function analyzeEvents(rawEvents, sourceLabel) {
       lastAnalyzedEvents = rawEvents;
       lastAnalyzedLabel = sourceLabel;
@@ -1952,17 +1958,27 @@
       const repeatedShortPct = watchCount > 0 ? Math.round((repeatedShorts / watchCount) * 1000) / 10 : 0;
       const stimulusPct = watchCount > 0 ? Math.round((stimulusHits / watchCount) * 1000) / 10 : 0;
 
-      // Drift & Rewatch
-      const seen = new Set();
+      // Drift & Rewatch (반복 시청은 반드시 영상 ID 기준으로만 집계)
+      const videoVisitMap = {};
       let rewatchHits = 0;
       const timed = [];
       for (const w of watchEvents) {
-        const key = w.title_url || w.title;
-        if (key) {
-          if (seen.has(key)) rewatchHits++;
-          else seen.add(key);
-          const vLabel = w.title || key;
-          videoVisitCounts[vLabel] = (videoVisitCounts[vLabel] || 0) + 1;
+        const vid = extractYoutubeVideoId(w.title_url);
+        if (vid) {
+          if (videoVisitMap[vid]) {
+            videoVisitMap[vid].count += 1;
+            rewatchHits++;
+            if (w.title && !videoVisitMap[vid].title) videoVisitMap[vid].title = w.title;
+            if (w.channel_name && !videoVisitMap[vid].channelName) videoVisitMap[vid].channelName = w.channel_name;
+          } else {
+            videoVisitMap[vid] = {
+              videoId: vid,
+              title: w.title || vid,
+              channelName: w.channel_name || "",
+              url: `https://www.youtube.com/watch?v=${vid}`,
+              count: 1
+            };
+          }
         }
         if (w.event_time) {
           const dt = new Date(w.event_time);
@@ -2062,7 +2078,10 @@
       }
       const searchGroups = Object.entries(searchGroupMap).map(([topic, items]) => ({ topic, items }));
 
-      const topRewatchedArr = Object.entries(videoVisitCounts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const topRewatchedArr = Object.values(videoVisitMap)
+        .filter((x) => x.count >= 2)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 4);
       const topRewatchedFirst = topRewatchedArr[0] || null;
 
       const threeSignals = {
@@ -2076,18 +2095,22 @@
           rawTop: topSearchList
         },
         topRewatchedVideo: topRewatchedFirst
-          ? { available: true, title: topRewatchedFirst[0], count: topRewatchedFirst[1] }
-          : { available: false, title: "", count: 0 }
+          ? {
+              available: true,
+              videoId: topRewatchedFirst.videoId,
+              title: topRewatchedFirst.title,
+              channelName: topRewatchedFirst.channelName,
+              url: topRewatchedFirst.url,
+              count: topRewatchedFirst.count
+            }
+          : { available: false, videoId: "", title: "", channelName: "", url: "", count: 0 }
       };
 
-      // 세 항목에서 실제로 확인되는 특징만 1~2문장으로 요약 (부족한 항목 생략, 추측 금지)
-      const sigSentences = [];
-      if (threeSignals.topChannelAll.available) {
-        const chCatPart = threeSignals.topChannelAll.category !== "카테고리 미확인"
-          ? `(${threeSignals.topChannelAll.category})`
-          : "";
-        sigSentences.push(`전체 시청 기준 가장 많이 본 채널은 '${threeSignals.topChannelAll.name}'${chCatPart} ${threeSignals.topChannelAll.count}회입니다.`);
-      }
+      // 세 항목에서 실제로 확인되는 특징을 1~2문장으로 압축 요약 (부족한 항목 생략, 추측 금지)
+      const chPart = threeSignals.topChannelAll.available
+        ? `전체 시청 1위는 '${threeSignals.topChannelAll.name}'${threeSignals.topChannelAll.category !== "카테고리 미확인" ? `(${threeSignals.topChannelAll.category})` : ""} ${threeSignals.topChannelAll.count}회`
+        : "";
+      let srPart = "";
       if (threeSignals.searchInterest.available) {
         const concreteTopics = threeSignals.searchInterest.groups.map((g) => g.topic);
         const diffTopics = threeSignals.topChannelAll.category !== "카테고리 미확인"
@@ -2095,19 +2118,29 @@
           : [];
         if (diffTopics.length > 0) {
           const sampleKw = threeSignals.searchInterest.groups.find((g) => g.topic === diffTopics[0])?.items[0];
-          sigSentences.push(`반면 검색에서는 '${diffTopics[0]}'(${sampleKw ? `${sampleKw.kw} ${sampleKw.cnt}회` : "상위 검색어"} 등)를 직접 찾아보는 다른 관심사가 드러납니다.`);
+          srPart = `검색에서는 '${diffTopics[0]}'(${sampleKw ? `${sampleKw.kw} ${sampleKw.cnt}회` : "상위 검색어"} 등)를 직접 찾아보는 다른 관심사가 드러납니다`;
         } else if (concreteTopics.length > 0) {
           const firstG = threeSignals.searchInterest.groups[0];
-          sigSentences.push(`검색에서는 '${firstG.topic}'(${firstG.items.map((x) => `${x.kw} ${x.cnt}회`).slice(0, 2).join("·")}) 관련 키워드를 직접 찾았습니다.`);
+          srPart = `검색에서도 '${firstG.topic}'(${firstG.items.map((x) => `${x.kw} ${x.cnt}회`).slice(0, 2).join("·")}) 키워드를 직접 찾았습니다`;
         } else if (threeSignals.searchInterest.ungrouped.length > 0) {
           const firstU = threeSignals.searchInterest.ungrouped[0];
-          sigSentences.push(`검색에서는 '${firstU.kw}'(${firstU.cnt}회) 등을 직접 찾아보았습니다.`);
+          srPart = `검색에서는 '${firstU.kw}'(${firstU.cnt}회) 등을 직접 찾아보았습니다`;
         }
       }
-      if (threeSignals.topRewatchedVideo.available) {
-        sigSentences.push(`가장 많이 다시 본 영상은 '${threeSignals.topRewatchedVideo.title}'(총 ${threeSignals.topRewatchedVideo.count}회 시청)입니다.`);
+      const sigSentences = [];
+      if (chPart && srPart) {
+        const connector = srPart.startsWith("검색에서는 '") && threeSignals.topChannelAll.category !== "카테고리 미확인" ? "인 반면, " : "이며, ";
+        sigSentences.push(`${chPart}${connector}${srPart}.`);
+      } else if (chPart) {
+        sigSentences.push(`${chPart}입니다.`);
+      } else if (srPart) {
+        sigSentences.push(`${srPart}.`);
       }
-      const threeSignalsSummary = sigSentences.slice(0, 2).join(" ");
+      if (threeSignals.topRewatchedVideo.available) {
+        const rwCh = threeSignals.topRewatchedVideo.channelName ? `(${threeSignals.topRewatchedVideo.channelName})` : "";
+        sigSentences.push(`가장 많이 다시 본 영상은 '${threeSignals.topRewatchedVideo.title}'${rwCh}로 총 ${threeSignals.topRewatchedVideo.count}회 시청했습니다.`);
+      }
+      const threeSignalsSummary = sigSentences.join(" ");
 
       const timedDates = watchEvents
         .filter((w) => w.event_time)
@@ -2820,8 +2853,8 @@
           const rewatchHtml = sig.topRewatchedVideo.available
             ? `<div class="pt-0.5 min-w-0">
                  <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상</p>
-                 <p class="mt-1 font-bold text-neutral-950 break-words line-clamp-2" title="${escapeHtml(sig.topRewatchedVideo.title)}">${escapeHtml(sig.topRewatchedVideo.title)}</p>
-                 <p class="mt-0.5 font-mono text-[11px] font-bold text-red-600">총 ${sig.topRewatchedVideo.count}회 시청</p>
+                 <a href="${escapeHtml(sig.topRewatchedVideo.url)}" target="_blank" rel="noopener noreferrer" class="mt-1 block font-bold text-neutral-950 underline decoration-neutral-300 underline-offset-2 hover:text-red-600 hover:decoration-red-600 break-words line-clamp-2" title="${escapeHtml(sig.topRewatchedVideo.title)}">${escapeHtml(sig.topRewatchedVideo.title)}</a>
+                 <p class="mt-0.5 font-mono text-[11px] text-neutral-600 break-words">${sig.topRewatchedVideo.channelName ? `${escapeHtml(sig.topRewatchedVideo.channelName)} · ` : ""}<strong class="text-red-600">총 ${sig.topRewatchedVideo.count}회 시청</strong></p>
                </div>`
             : `<div class="pt-0.5">
                  <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상</p>
@@ -2950,7 +2983,7 @@
         // Top rewatched
         const rw = factCheck.rhythm.topRewatched || [];
         document.getElementById("top-rewatched-list").innerHTML = rw.length
-          ? rw.map(([title, cnt]) => `<li class="flex justify-between gap-2"><span class="truncate font-semibold">${title}</span><span class="shrink-0 font-mono font-bold text-red-600">${cnt}회</span></li>`).join("")
+          ? rw.map((item) => `<li class="flex items-start justify-between gap-2 min-w-0"><div class="min-w-0 flex-1"><a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="block truncate font-semibold text-neutral-900 underline decoration-neutral-300 hover:text-red-600" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</a>${item.channelName ? `<span class="block truncate font-mono text-[10px] text-neutral-500">${escapeHtml(item.channelName)}</span>` : ""}</div><span class="shrink-0 font-mono font-bold text-red-600">${item.count}회</span></li>`).join("")
           : `<li class="text-neutral-500">2회 이상 반복 시청한 영상이 없습니다.</li>`;
       } else {
         fcSec.classList.add("hidden");
