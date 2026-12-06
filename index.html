@@ -2587,7 +2587,7 @@
       if (factCheck) {
         const names = { concentration: "취향 편식도", depth: "시청 호흡", intent: "시청 주도권" };
         let topK = "concentration", maxD = -1;
-        ["concentration", "depth", "intent"].forEach((k) => {
+        (factCheck.formatCounts?.hasStrictFormat ? ["concentration", "depth", "intent"] : ["concentration", "intent"]).forEach((k) => {
           const d = Math.abs(factCheck.scores[k] - surveyScores[k]);
           if (d > maxD) { maxD = d; topK = k; }
         });
@@ -2634,6 +2634,25 @@
         document.getElementById("survey-vs-actual-grid").innerHTML = METRIC_META.map((m) => {
           const exp = Math.round(surveyScores[m.key]);
           const act = Math.round(factCheck.scores[m.key]);
+          if (m.key === "depth" && !factCheck.formatCounts?.hasStrictFormat) {
+            const expT = formatAxisTendency(m.key, exp);
+            const rbPct = factCheck.rhythm.watchCount > 0 ? Math.round(((factCheck.formatCounts?.rapidBurstCount || 0) / factCheck.rhythm.watchCount) * 100) : 0;
+            return `
+              <div class="space-y-3 border border-neutral-200 bg-neutral-50 p-4">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono text-xs font-bold text-neutral-700">${m.label}</span>
+                  <span class="font-mono text-[11px] font-bold text-neutral-500">형식 비교 보류</span>
+                </div>
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between text-xs"><span class="text-neutral-500">설문 (예상)</span><span class="font-mono font-bold text-neutral-700">${expT.sideLabel} ${expT.pct}%</span></div>
+                  <div class="h-2 w-full bg-neutral-200"><div class="h-full bg-neutral-400" style="width:${Math.min(100, exp)}%"></div></div>
+                </div>
+                <div class="border border-dashed border-neutral-300 bg-white p-2.5 text-[11px] leading-relaxed text-neutral-700">
+                  <strong class="text-neutral-900">Takeout 길이 정보 없음</strong> — 75초 이내 빠른 연속 시청은 <strong class="text-red-600">${rbPct}%</strong>(${(factCheck.formatCounts?.rapidBurstCount || 0).toLocaleString()}건)입니다.
+                </div>
+              </div>
+            `;
+          }
           const diff = act - exp;
           const abs = Math.abs(diff);
           const expT = formatAxisTendency(m.key, exp);
@@ -2794,10 +2813,11 @@
         const tsObj = factCheck.rhythm.trendShift;
         const tsEl = document.getElementById("trend-shift-text");
         if (tsObj && tsObj.rising) {
+          const scopeNoun = factCheck.formatCounts?.hasStrictFormat ? "롱폼" : "전체 시청";
           const rPart = tsObj.rising.diff > 0
-            ? `이전 대비 최근 롱폼에서 <strong>'${tsObj.rising.topic}'</strong> 비중이 <strong class="text-red-600">+${tsObj.rising.diff}%p</strong> 늘었어요.`
+            ? `이전 대비 최근 ${scopeNoun}에서 <strong>'${tsObj.rising.topic}'</strong> 비중이 <strong class="text-red-600">+${tsObj.rising.diff}%p</strong> 늘었어요.`
             : `이전과 최근 모두 <strong>'${tsObj.rising.topic}'</strong> 비중이 꾸준히 유지되고 있어요.`;
-          const chPart = tsObj.topRecentCh ? ` 최근 가장 자주 찾은 롱폼 채널은 <strong>'${tsObj.topRecentCh}'</strong>입니다.` : "";
+          const chPart = tsObj.topRecentCh ? ` 최근 가장 자주 찾은 ${scopeNoun} 채널은 <strong>'${tsObj.topRecentCh}'</strong>입니다.` : "";
           tsEl.innerHTML = rPart + chPart;
         } else {
           tsEl.textContent = "시간 정보가 포함된 롱폼 기록이 10건 이상 모이면 과거 대비 최근 취향 변화를 분석해 드려요.";
@@ -3298,11 +3318,16 @@
       const activeScores = factCheck ? factCheck.scores : surveyScores;
       const persona = getPersonaByScores(activeScores);
       const fc = factCheck;
+      const hasStrictFmt = fc ? Boolean(fc.formatCounts?.hasStrictFormat) : true;
       const longCnt = fc?.formatCounts?.longCount || 0;
       const shortCnt = fc?.formatCounts?.shortsCount || 0;
       const totalFmt = longCnt + shortCnt;
-      const longPct = totalFmt > 0 ? Math.round((longCnt / totalFmt) * 100) : Math.round(activeScores.depth);
-      const shortsPct = 100 - longPct;
+      const longPct = !fc
+        ? Math.round(activeScores.depth)
+        : hasStrictFmt && totalFmt > 0
+        ? Math.round((longCnt / totalFmt) * 100)
+        : -1;
+      const shortsPct = longPct >= 0 ? (100 - longPct) : -1;
       return {
         share_id: shareIdOverride || ("m_" + Math.random().toString(36).slice(2, 9)),
         user_key: getOrCreateUserKey(),
@@ -3354,7 +3379,7 @@
 
     function computeBeforeAfterDiff(prev, cur) {
       if (!prev || !cur) return null;
-      const shortsDelta = (cur.shorts_pct ?? 0) - (prev.shorts_pct ?? 0);
+      const shortsDelta = (cur.shorts_pct >= 0 && prev.shorts_pct >= 0) ? (cur.shorts_pct - prev.shorts_pct) : null;
       const watchDelta = (cur.total_watch ?? 0) - (prev.total_watch ?? 0);
       const prevTop1 = prev.top_topics?.[0]?.name || null;
       const curTop1 = cur.top_topics?.[0]?.name || null;
@@ -3421,8 +3446,10 @@
       box.classList.remove("hidden");
       setText("ba-period-compare", `이전(${beforeAfterDiff.prevPeriod}) vs 현재(${beforeAfterDiff.curPeriod})`);
       const badges = [];
-      const sd = beforeAfterDiff.shortsDelta;
-      badges.push(`<span class="border border-neutral-900 px-2.5 py-1 font-mono text-xs font-bold ${sd <= 0 ? "bg-neutral-900 text-white" : "bg-red-50 text-red-700"}">지난번보다 쇼츠 비중 ${sd > 0 ? "+" : ""}${sd}%p</span>`);
+      if (beforeAfterDiff.shortsDelta !== null) {
+        const sd = beforeAfterDiff.shortsDelta;
+        badges.push(`<span class="border border-neutral-900 px-2.5 py-1 font-mono text-xs font-bold ${sd <= 0 ? "bg-neutral-900 text-white" : "bg-red-50 text-red-700"}">지난번보다 쇼츠 비중 ${sd > 0 ? "+" : ""}${sd}%p</span>`);
+      }
       if (beforeAfterDiff.watchDelta !== 0) {
         badges.push(`<span class="border border-neutral-900 bg-neutral-50 px-2.5 py-1 font-mono text-xs font-bold">시청 표본 ${beforeAfterDiff.watchDelta > 0 ? "+" : ""}${beforeAfterDiff.watchDelta}건</span>`);
       }
@@ -3443,7 +3470,8 @@
         Math.abs((peer.scores?.intent ?? 50) - (mine.scores?.intent ?? 50))
       ) / 3;
       const axisSim = Math.max(0, 100 - axisDist * 1.15);
-      const formatSim = Math.max(0, 100 - Math.abs((peer.long_pct ?? 50) - (mine.long_pct ?? 50)));
+      const bothFormatKnown = (peer.long_pct ?? -1) >= 0 && (mine.long_pct ?? -1) >= 0;
+      const formatSim = bothFormatKnown ? Math.max(0, 100 - Math.abs(peer.long_pct - mine.long_pct)) : null;
 
       const pTopics = Array.isArray(peer.top_topics) ? peer.top_topics : [];
       const mTopics = Array.isArray(mine.top_topics) ? mine.top_topics : [];
@@ -3469,8 +3497,12 @@
       const sharedChannels = (mine.top_channels || []).map((c) => c.name).filter((n) => pChSet.has(n));
 
       const score = hasBothTopics
-        ? Math.round(topicSim * 0.55 + formatSim * 0.25 + axisSim * 0.20)
-        : Math.round(axisSim * 0.70 + formatSim * 0.30);
+        ? (bothFormatKnown
+            ? Math.round(topicSim * 0.55 + formatSim * 0.25 + axisSim * 0.20)
+            : Math.round(topicSim * 0.70 + axisSim * 0.30))
+        : (bothFormatKnown
+            ? Math.round(axisSim * 0.70 + formatSim * 0.30)
+            : Math.round(axisSim));
 
       let tierTitle = "적당히 섞이는 단짠 조합", tierComment = "비슷한 결도 있고 서로 신기해할 취향도 있는 균형 잡힌 궁합이에요.";
       if (score >= 80) {
@@ -3487,18 +3519,19 @@
       // 닮은 점 1가지 + 다른 점 1가지
       const axes = [
         { k: "concentration", name: "취향 편식도", diff: Math.abs((peer.scores?.concentration ?? 50) - (mine.scores?.concentration ?? 50)) },
-        { k: "depth", name: "시청 호흡(롱폼·쇼츠)", diff: Math.abs((peer.scores?.depth ?? 50) - (mine.scores?.depth ?? 50)) },
+        ...(bothFormatKnown ? [{ k: "depth", name: "시청 호흡(롱폼·쇼츠)", diff: Math.abs((peer.scores?.depth ?? 50) - (mine.scores?.depth ?? 50)) }] : []),
         { k: "intent", name: "시청 주도권", diff: Math.abs((peer.scores?.intent ?? 50) - (mine.scores?.intent ?? 50)) }
       ].sort((a, b) => a.diff - b.diff);
 
+      const diffAxis = axes[axes.length - 1];
       const pSimT = formatAxisTendency(axes[0].k, peer.scores?.[axes[0].k] ?? 50);
       const mSimT = formatAxisTendency(axes[0].k, mine.scores?.[axes[0].k] ?? 50);
-      const pDiffT = formatAxisTendency(axes[2].k, peer.scores?.[axes[2].k] ?? 50);
-      const mDiffT = formatAxisTendency(axes[2].k, mine.scores?.[axes[2].k] ?? 50);
+      const pDiffT = formatAxisTendency(diffAxis.k, peer.scores?.[diffAxis.k] ?? 50);
+      const mDiffT = formatAxisTendency(diffAxis.k, mine.scores?.[diffAxis.k] ?? 50);
       const similarityPoint = sharedTopics.length
         ? `공통 관심사(${sharedTopics.join(", ")})가 겹치고, 둘 다 '${mSimT.sideLabel}'(나 ${mSimT.pct}% · 친구 ${pSimT.pct}%) 쪽으로 가장 닮았어요.`
         : `둘 다 '${mSimT.sideLabel}'(나 ${mSimT.pct}% · 친구 ${pSimT.pct}%) 성향으로 가장 닮았어요.`;
-      const differencePoint = `나는 '${mDiffT.sideLabel} ${mDiffT.pct}%', 친구는 '${pDiffT.sideLabel} ${pDiffT.pct}%'로 ${axes[2].name}에서 가장 달라요.`;
+      const differencePoint = `나는 '${mDiffT.sideLabel} ${mDiffT.pct}%', 친구는 '${pDiffT.sideLabel} ${pDiffT.pct}%'로 ${diffAxis.name}에서 가장 달라요.`;
 
       return {
         score: Math.max(5, Math.min(99, score)),
@@ -3531,13 +3564,13 @@
         <div class="border border-neutral-900 bg-neutral-50 p-4 space-y-1.5">
           <span class="font-mono text-[10px] font-bold text-neutral-500">초대한 친구 (${peerMatchSnapshot.period_label || "설문"})</span>
           <p class="text-base font-black">${peerMatchSnapshot.persona_code} · ${peerMatchSnapshot.persona_name}</p>
-          <p class="font-mono text-xs text-neutral-700">롱폼 ${peerMatchSnapshot.long_pct}% · 쇼츠 ${peerMatchSnapshot.shorts_pct}%</p>
+          <p class="font-mono text-xs text-neutral-700">${peerMatchSnapshot.long_pct >= 0 ? `롱폼 ${peerMatchSnapshot.long_pct}% · 쇼츠 ${peerMatchSnapshot.shorts_pct}%` : "영상 형식 판별 부족 (전체 시청 기준)"}</p>
           <p class="text-xs text-neutral-600">${(peerMatchSnapshot.top_topics || []).map((t) => `${t.name}(${t.pct})`).join(" · ") || "설문 성향 기반 참여"}</p>
         </div>
         <div class="border border-neutral-900 bg-neutral-50 p-4 space-y-1.5">
           <span class="font-mono text-[10px] font-bold text-red-600">나 (${mine.period_label || "설문"})</span>
           <p class="text-base font-black">${mine.persona_code} · ${mine.persona_name}</p>
-          <p class="font-mono text-xs text-neutral-700">롱폼 ${mine.long_pct}% · 쇼츠 ${mine.shorts_pct}%</p>
+          <p class="font-mono text-xs text-neutral-700">${mine.long_pct >= 0 ? `롱폼 ${mine.long_pct}% · 쇼츠 ${mine.shorts_pct}%` : "영상 형식 판별 부족 (전체 시청 기준)"}</p>
           <p class="text-xs text-neutral-600">${(mine.top_topics || []).map((t) => `${t.name}(${t.pct})`).join(" · ") || "설문 성향 기반 참여"}</p>
         </div>
       `);
@@ -3611,8 +3644,8 @@
 
       ctx.fillStyle = "#525252";
       ctx.font = `bold 18px ${mono}`;
-      ctx.fillText(`롱폼 ${peerMatchSnapshot.long_pct}% · 쇼츠 ${peerMatchSnapshot.shorts_pct}%`, 80, 405);
-      ctx.fillText(`롱폼 ${mine.long_pct}% · 쇼츠 ${mine.shorts_pct}%`, 584, 405);
+      ctx.fillText(peerMatchSnapshot.long_pct >= 0 ? `롱폼 ${peerMatchSnapshot.long_pct}% · 쇼츠 ${peerMatchSnapshot.shorts_pct}%` : "영상 형식 판별 부족", 80, 405);
+      ctx.fillText(mine.long_pct >= 0 ? `롱폼 ${mine.long_pct}% · 쇼츠 ${mine.shorts_pct}%` : "영상 형식 판별 부족", 584, 405);
 
       ctx.fillStyle = "#111111";
       ctx.font = `bold 20px ${sans}`;
@@ -3690,7 +3723,7 @@
               setText("match-invite-title", `${snap.persona_code} (${snap.persona_name})님이 궁합 비교를 보냈어요!`);
               const tList = (snap.top_topics || []).map((t) => `${t.name} ${t.pct}`).join(" · ");
               setHtml("match-invite-summary", `
-                <span class="border border-neutral-700 px-2 py-1">롱폼 ${snap.long_pct}% · 쇼츠 ${snap.shorts_pct}%</span>
+                <span class="border border-neutral-700 px-2 py-1">${snap.long_pct >= 0 ? `롱폼 ${snap.long_pct}% · 쇼츠 ${snap.shorts_pct}%` : "영상 형식 판별 부족 (전체 시청 기준)"}</span>
                 ${tList ? `<span class="border border-neutral-700 px-2 py-1">TOP: ${tList}</span>` : ""}
               `);
             }
