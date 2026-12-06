@@ -76,7 +76,7 @@
             <span class="underline decoration-red-600 decoration-4 underline-offset-4">얼마나 다를까요?</span>
           </h1>
           <p class="border-l-4 border-neutral-900 pl-4 text-base font-medium leading-relaxed text-neutral-700">
-            "유튜브 기록은 내가 남에게 보여주고 싶은 이력서가 아니라, 아무도 안 볼 때 내가 시간을 쓴 가장 솔직한 일기장이다."
+            "남들 앞에서는 갓생 채널만 보는 척해도, 내 유튜브 알고리즘은 아무도 안 볼 때 내가 진짜 뭘 봤는지 다 알고 있어요."
           </p>
 
           <div class="space-y-3 pt-2">
@@ -446,7 +446,7 @@
         <div class="grid gap-4 md:grid-cols-3">
           <div class="border-2 border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-red-600">TOP CHANNELS</span>
-            <h4 class="mt-1 text-base font-black">최애 롱폼 채널 TOP 5</h4>
+            <h4 id="top-channels-title" class="mt-1 text-base font-black">최애 롱폼 채널 TOP 5</h4>
             <ul id="top-channels-list" class="mt-3 space-y-2 text-sm"></ul>
           </div>
           <div class="border-2 border-neutral-900 bg-white p-5">
@@ -500,9 +500,9 @@
             <p class="mt-1 text-xs text-neutral-600">00~06시 심야 시청 비중</p>
           </div>
           <div class="border border-neutral-900 bg-white p-4">
-            <span class="font-mono text-[11px] font-bold text-neutral-500">SHORTS LOOP</span>
+            <span class="font-mono text-[11px] font-bold text-neutral-500">RAPID BURST</span>
             <p id="stat-shorts-loop" class="mt-1 text-2xl font-black">--%</p>
-            <p class="mt-1 text-xs text-neutral-600">쇼츠 연속 시청 노출률</p>
+            <p class="mt-1 text-xs text-neutral-600">75초 이내 빠른 연속 시청률</p>
           </div>
           <div class="border border-neutral-900 bg-white p-4">
             <span class="font-mono text-[11px] font-bold text-neutral-500">RABBIT HOLE DRIFT</span>
@@ -1796,7 +1796,7 @@
       const musicSkipped = excludeYoutubeMusic ? rawEvents.filter((e) => e.is_music).length : 0;
       const events = excludeYoutubeMusic ? rawEvents.filter((e) => !e.is_music) : rawEvents;
       const channelInferredTopics = buildChannelTopicMap(events);
-      let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, confirmedShortsCount = 0, rapidInferredCount = 0, stdCount = 0;
+      let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, confirmedShortsCount = 0, confirmedLongCount = 0, unconfirmedCount = 0, rapidBurstCount = 0, stdCount = 0;
       let timedWatch = 0, nightWatch = 0, consecShorts = 0, repeatedShorts = 0, stimulusHits = 0;
       const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {};
       const hourlyCounts = new Array(24).fill(0);
@@ -1806,30 +1806,33 @@
       const videoVisitCounts = {};
       const watchEvents = [];
 
-      // 0) 양방향(이전/다음 영상) 간격으로 쇼츠 버스트(<=75초, 0초 포함) 및 채널명 쇼츠 큐 정확 판별
+      // 0) 형식 판별(확인된 쇼츠 / 확인된 롱폼 / 미확인)과 75초 이내 빠른 연속 시청(행동 지표)을 엄격히 분리
       const watchEvList = events.filter((e) => (e.action_type || "view") === "view" || e.action_type === "watch");
       const watchTimes = watchEvList.map((e) => (e.event_time ? new Date(e.event_time).getTime() : NaN));
       for (let idx = 0; idx < watchEvList.length; idx++) {
         const ev = watchEvList[idx];
         const tCur = watchTimes[idx];
-        let rapidShort = false;
+        let rapidBurst = false;
         if (!Number.isNaN(tCur)) {
           const tPrev = idx > 0 ? watchTimes[idx - 1] : NaN;
           const tNext = idx < watchEvList.length - 1 ? watchTimes[idx + 1] : NaN;
-          if (!Number.isNaN(tPrev) && Math.abs(tPrev - tCur) / 1000 <= 75) rapidShort = true;
-          if (!Number.isNaN(tNext) && Math.abs(tCur - tNext) / 1000 <= 75) rapidShort = true;
+          if (!Number.isNaN(tPrev) && Math.abs(tPrev - tCur) / 1000 <= 75) rapidBurst = true;
+          if (!Number.isNaN(tNext) && Math.abs(tCur - tNext) / 1000 <= 75) rapidBurst = true;
         }
         const lowUrl = (ev.title_url || "").toLowerCase();
         const lowTitle = (ev.title || "").toLowerCase();
         const lowCh = (ev.channel_name || "").toLowerCase();
         const hasShortCue = lowUrl.includes("/shorts/") || lowTitle.includes("#shorts") || lowTitle.includes("#쇼츠") || /(쇼츠|숏츠|숏포|shorts)/.test(lowCh);
         const manualShorts = ev.channel_name && resolveChannelTopic(ev.channel_name) === "쇼츠(제외)";
-        const isConfirmed = ev.content_format === "shorts" || hasShortCue || Boolean(manualShorts);
-        ev._isShort = isConfirmed || rapidShort;
-        ev._shortSource = isConfirmed ? "confirmed" : (rapidShort ? "rapid" : null);
+        const isConfirmedShort = ev.content_format === "shorts" || hasShortCue || Boolean(manualShorts);
+        const isConfirmedLong = !isConfirmedShort && ev.content_format === "standard_video";
+        ev._isShort = isConfirmedShort;
+        ev._isConfirmedLong = isConfirmedLong;
+        ev._isUnconfirmed = !isConfirmedShort && !isConfirmedLong;
+        ev._isRapidBurst = rapidBurst;
       }
 
-      // 0-1) 채널 단위 쇼츠 주력 전파: 3회 이상 시청 중 65% 이상이 쇼츠면 해당 채널의 나머지 띄엄띄엄 시청도 쇼츠로 통합
+      // 0-1) 확인된 쇼츠(해시태그·URL·채널명·수동지정) 비중이 65% 이상인 채널만 쇼츠 주력 채널로 통합
       const chShortStats = {};
       for (const ev of watchEvList) {
         if (!ev.channel_name) continue;
@@ -1845,7 +1848,8 @@
       for (const ev of watchEvList) {
         if (ev.channel_name && shortsDominantChannels.has(ev.channel_name)) {
           ev._isShort = true;
-          if (!ev._shortSource) ev._shortSource = "rapid";
+          ev._isConfirmedLong = false;
+          ev._isUnconfirmed = false;
         }
       }
 
@@ -1860,15 +1864,20 @@
         if (act === "view" || act === "watch") {
           watchCount++;
           watchEvents.push({ ...ev, topic });
-          if (isShort) {
-            shortsCount++;
-            if (ev._shortSource === "confirmed") confirmedShortsCount++;
-            else rapidInferredCount++;
+          if (ev._isRapidBurst) {
+            rapidBurstCount++;
             consecShorts++;
             if (consecShorts >= 2) repeatedShorts++;
           } else {
-            stdCount++;
             consecShorts = 0;
+          }
+          if (isShort) {
+            shortsCount++;
+            confirmedShortsCount++;
+          } else {
+            stdCount++;
+            if (ev._isConfirmedLong) confirmedLongCount++;
+            else unconfirmedCount++;
           }
           if (ev.event_time) {
             const dt = new Date(ev.event_time);
@@ -1890,8 +1899,8 @@
           if (qTxt) searchCounts[qTxt] = (searchCounts[qTxt] || 0) + 1;
         } else if (act === "like") {
           watchCount++;
-          if (isShort) shortsCount++;
-          else stdCount++;
+          if (isShort) { shortsCount++; confirmedShortsCount++; }
+          else { stdCount++; if (ev.content_format === "standard_video") confirmedLongCount++; else unconfirmedCount++; }
           if (STIMULUS_TITLE_PATTERN.test(ev.title || "")) stimulusHits++;
           consTopics[topic] = (consTopics[topic] || 0) + 1;
           if (!isShort) longConsTopics[topic] = (longConsTopics[topic] || 0) + 1;
@@ -1914,7 +1923,7 @@
         }
       }
 
-      const useLongOnly = stdCount >= 3 && Object.keys(longChDist).length >= 2;
+      const useLongOnly = confirmedLongCount >= 3 && Object.keys(longChDist).length >= 2;
       const activeChForScore = useLongOnly ? longChDist : chDist;
       const activeTpForScore = useLongOnly ? longTopicDist : topicDist;
       const activeConsTopics = useLongOnly ? longConsTopics : consTopics;
@@ -1925,8 +1934,12 @@
       if (tpBal !== null) concParts.push(100 - tpBal);
       const concentration = concParts.length ? Math.round(concParts.reduce((a, b) => a + b, 0) / concParts.length) : 50;
 
-      const knownFmt = shortsCount + stdCount;
-      const shortsRatio = knownFmt > 0 ? shortsCount / knownFmt : 0;
+      const knownStrict = confirmedShortsCount + confirmedLongCount;
+      const hasStrictFormat = knownStrict >= 5 && (confirmedLongCount > 0 || unconfirmedCount === 0);
+      const rapidBurstRatio = watchCount > 0 ? rapidBurstCount / watchCount : 0;
+      const shortsRatio = hasStrictFormat
+        ? (confirmedShortsCount / Math.max(1, knownStrict))
+        : rapidBurstRatio;
       const depth = Math.round((1 - shortsRatio) * 100);
 
       const searchRatio = (watchCount + searchCount) > 0 ? Math.min(1, (searchCount / (watchCount + searchCount)) * 2.2) : 0.25;
@@ -2050,6 +2063,7 @@
         scores: { concentration, depth, intent },
         rhythm: {
           available: true,
+          watchCount,
           nightPct,
           repeatedShortPct,
           driftPct,
@@ -2111,20 +2125,21 @@
           topRewatched: Object.entries(videoVisitCounts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4)
         },
         idealVsReal,
-        formatCounts: { longCount: stdCount, shortsCount, confirmedShortsCount, rapidInferredCount },
+        formatCounts: { longCount: confirmedLongCount, unconfirmedCount, shortsCount: confirmedShortsCount, confirmedShortsCount, rapidBurstCount, rapidInferredCount: hasStrictFormat ? 0 : rapidBurstCount, hasStrictFormat },
         highlights: {
           topChannels,
           mostWatchedCreator: { name: topChName, detail: `전체 시청 중 가장 빈번하게 등장한 채널이며, 주로 '${topTopicName}' 분야에서 소비되었습니다.` },
           topInterests,
+          channelsScope: confirmedLongCount > 0 ? "long_only" : (unconfirmedCount > 0 ? "unconfirmed_non_shorts" : "empty_long"),
           interestsScope: useLongOnly ? "long_only" : "all_fallback"
         },
         summaryTakeaway: {
           whatAnalyzed: `총 ${events.length.toLocaleString()}건(시청 ${watchCount}건 · 검색 ${searchCount}건)의 유튜브 흔적을 분석했어요.`,
           soWhat: (watchCount > 0 && events.some((e) => (e.action_type || "view") === "view" || e.action_type === "watch" || e.action_type === "search"))
-            ? (rapidInferredCount > 0
-                ? `시청 ${watchCount}건 중 쇼츠로 확인 ${confirmedShortsCount}건 · 짧은 시청으로 추정 ${rapidInferredCount}건(합산 ${Math.round(shortsRatio * 100)}%, 추정 포함)이며, 심야(00~06시) 시청 비중은 ${nightPct}%로 나타났습니다.`
-                : `확인된 쇼츠 비중은 ${Math.round(shortsRatio * 100)}%이고, 심야(00~06시) 시청 비중은 ${nightPct}%로 나타났습니다.`)
-            : `좋아요·재생목록 기준 일반 롱폼 ${stdCount}건 · 쇼츠 ${shortsCount}건(쇼츠 비중 ${Math.round(shortsRatio * 100)}%)으로 나타났습니다.`,
+            ? (unconfirmedCount > 0 && confirmedLongCount === 0
+                ? `Takeout HTML에는 영상 길이 정보가 없어 확인된 쇼츠 ${confirmedShortsCount}건 · 형식 미확인 ${unconfirmedCount}건으로 집계했고, 75초 이내 빠른 연속 시청은 ${rapidBurstCount}건(${Math.round(rapidBurstRatio * 100)}%)·심야(00~06시) 비중은 ${nightPct}%입니다.`
+                : `확인된 쇼츠 비중은 ${Math.round(shortsRatio * 100)}%이고, 75초 이내 빠른 연속 시청은 ${Math.round(rapidBurstRatio * 100)}% · 심야(00~06시) 비중은 ${nightPct}%로 나타났습니다.`)
+            : `좋아요·재생목록 기준 확인된 롱폼 ${confirmedLongCount}건 · 쇼츠 ${confirmedShortsCount}건 · 미확인 ${unconfirmedCount}건으로 나타났습니다.`,
           nextAction: idealVsReal.available ? idealVsReal.gapMessage : "설문 점수와의 반전 차이를 아래 3축 비교 카드에서 확인해 보세요."
         }
       };
@@ -2332,11 +2347,11 @@
         const pushParsed = (arr) => {
           for (const ev of arr) {
             if (ev.action_type === "search") {
-              if (searchItems.length < 600) searchItems.push(ev);
+              if (searchItems.length < 2000) searchItems.push(ev);
             } else if (ev.action_type === "subscription") {
               subItems.push(ev);
             } else {
-              if (watchItems.length < 3000) watchItems.push(ev);
+              if (watchItems.length < 15000) watchItems.push(ev);
             }
           }
         };
@@ -2357,7 +2372,7 @@
                 }
               } else if (low.endsWith(".html") && (low.includes("watch") || low.includes("search") || low.includes("시청") || low.includes("검색"))) {
                 matched.push(baseName);
-                const maxCap = (low.includes("search") || low.includes("검색")) ? 600 : 3000;
+                const maxCap = (low.includes("search") || low.includes("검색")) ? 2000 : 15000;
                 pushParsed(parseTakeoutHtml(await entry.async("string"), low, maxCap));
               } else if (low.endsWith(".csv") && (low.includes("subscription") || low.includes("구독"))) {
                 matched.push(baseName);
@@ -2372,7 +2387,7 @@
             }
           } else if (name.endsWith(".html") || name.endsWith(".htm")) {
             matched.push(file.name);
-            const maxCap = (name.includes("search") || name.includes("검색")) ? 600 : 3000;
+            const maxCap = (name.includes("search") || name.includes("검색")) ? 2000 : 15000;
             pushParsed(parseTakeoutHtml(await file.text(), name, maxCap));
           } else if (name.endsWith(".csv")) {
             matched.push(file.name);
@@ -2654,10 +2669,12 @@
         document.getElementById("insight-source-label").textContent = factCheck.sourceLabel;
         document.getElementById("insight-summary-body").innerHTML = `
           <p><strong class="font-bold text-neutral-950">1. 무엇을 분석했나요?</strong> ${factCheck.summaryTakeaway.whatAnalyzed}</p>
-          <p><strong class="font-bold text-neutral-950">2. 롱폼 vs 쇼츠 비중은?</strong> 일반 롱폼 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong> · 쇼츠/추정 <strong class="text-red-600">${(factCheck.formatCounts?.shortsCount || 0).toLocaleString()}건</strong> — ${factCheck.summaryTakeaway.soWhat}</p>
+          <p><strong class="font-bold text-neutral-950">2. 형식 및 시청 리듬은?</strong> 확인된 쇼츠 <strong class="text-red-600">${(factCheck.formatCounts?.confirmedShortsCount || 0).toLocaleString()}건</strong> · 확인된 롱폼 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong>${(factCheck.formatCounts?.unconfirmedCount || 0) > 0 ? ` · 형식 미확인 <strong class="text-neutral-800">${factCheck.formatCounts.unconfirmedCount.toLocaleString()}건</strong>` : ""} — ${factCheck.summaryTakeaway.soWhat}</p>
           <p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 이렇게 활용해 보세요:</strong> ${factCheck.summaryTakeaway.nextAction}</p>
         `;
 
+        const chScope = factCheck.highlights.channelsScope;
+        setText("top-channels-title", chScope === "unconfirmed_non_shorts" ? "최애 시청 채널 TOP 5 (쇼츠 제외)" : "최애 롱폼 채널 TOP 5");
         const chListEl = document.getElementById("top-channels-list");
         chListEl.innerHTML = factCheck.highlights.topChannels.length
           ? factCheck.highlights.topChannels.map((c, idx) => `
@@ -2749,7 +2766,7 @@
         }
 
         document.getElementById("stat-night").textContent = `${factCheck.rhythm.nightPct}%`;
-        document.getElementById("stat-shorts-loop").textContent = `${factCheck.rhythm.repeatedShortPct}%`;
+        document.getElementById("stat-shorts-loop").textContent = `${factCheck.rhythm.watchCount > 0 ? Math.round(((factCheck.formatCounts?.rapidBurstCount || 0) / factCheck.rhythm.watchCount) * 100) : factCheck.rhythm.repeatedShortPct}%`;
         document.getElementById("stat-drift").textContent = factCheck.rhythm.driftPct !== null ? `${factCheck.rhythm.driftPct}%` : "--%";
         document.getElementById("stat-stimulus").textContent = `${factCheck.rhythm.stimulusPct}%`;
 
