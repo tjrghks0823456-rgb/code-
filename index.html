@@ -449,11 +449,12 @@
             <h4 id="top-channels-title" class="mt-1 text-base font-black">최애 롱폼 채널 TOP 5</h4>
             <ul id="top-channels-list" class="mt-3 space-y-2 text-sm"></ul>
           </div>
-          <div class="border-2 border-neutral-900 bg-white p-5">
-            <span class="font-mono text-[11px] font-bold text-neutral-500">MOST WATCHED</span>
-            <h4 class="mt-1 text-base font-black">최애 크리에이터</h4>
-            <p id="most-watched-name" class="mt-3 text-xl font-black"></p>
-            <p id="most-watched-detail" class="mt-2 text-xs leading-relaxed text-neutral-600"></p>
+          <div class="border-2 border-neutral-900 bg-white p-5 space-y-3 min-w-0">
+            <div>
+              <span class="font-mono text-[11px] font-bold text-red-600">THREE SIGNALS</span>
+              <h4 class="mt-1 text-base font-black">내 취향을 보여주는 세 가지 기록</h4>
+            </div>
+            <div id="three-signals-body" class="space-y-3 text-xs"></div>
           </div>
           <div class="border-2 border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-neutral-500">TOP INTERESTS</span>
@@ -692,6 +693,7 @@
     const $id = (id) => document.getElementById(id);
     const setText = (id, text) => { const node = $id(id); if (node) node.textContent = text; };
     const setHtml = (id, html) => { const node = $id(id); if (node) node.innerHTML = html; };
+    const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
     // =========================================================================
     // 1. Persona Catalog & Personalized Portrait Engine
@@ -2041,7 +2043,71 @@
       if (repeatedShortPct >= 35) badges.push("⚡ 쇼츠 연쇄 탑승자");
 
       const topChName = overallTopEntry?.[0] || "기록 부족";
+      const topChCount = overallTopEntry?.[1] || 0;
+      const topChRawCat = overallTopEntry ? (resolveChannelTopic(topChName) || channelInferredTopics[topChName] || estimateTopic(topChName)) : null;
+      const topChCategory = (!topChRawCat || topChRawCat === "일상·기타" || topChRawCat === "쇼츠(제외)") ? "카테고리 미확인" : topChRawCat;
       const topTopicName = topInterests[0]?.name || "일상·기타";
+
+      const topSearchList = Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const searchGroupMap = {};
+      const searchUngrouped = [];
+      for (const [kw, cnt] of topSearchList) {
+        const tp = estimateTopic(kw);
+        if (tp && tp !== "일상·기타") {
+          if (!searchGroupMap[tp]) searchGroupMap[tp] = [];
+          searchGroupMap[tp].push({ kw, cnt });
+        } else {
+          searchUngrouped.push({ kw, cnt });
+        }
+      }
+      const searchGroups = Object.entries(searchGroupMap).map(([topic, items]) => ({ topic, items }));
+
+      const topRewatchedArr = Object.entries(videoVisitCounts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      const topRewatchedFirst = topRewatchedArr[0] || null;
+
+      const threeSignals = {
+        topChannelAll: overallTopEntry
+          ? { available: true, name: topChName, count: topChCount, category: topChCategory }
+          : { available: false, name: "", count: 0, category: "카테고리 미확인" },
+        searchInterest: {
+          available: topSearchList.length > 0,
+          groups: searchGroups,
+          ungrouped: searchUngrouped,
+          rawTop: topSearchList
+        },
+        topRewatchedVideo: topRewatchedFirst
+          ? { available: true, title: topRewatchedFirst[0], count: topRewatchedFirst[1] }
+          : { available: false, title: "", count: 0 }
+      };
+
+      // 세 항목에서 실제로 확인되는 특징만 1~2문장으로 요약 (부족한 항목 생략, 추측 금지)
+      const sigSentences = [];
+      if (threeSignals.topChannelAll.available) {
+        const chCatPart = threeSignals.topChannelAll.category !== "카테고리 미확인"
+          ? `(${threeSignals.topChannelAll.category})`
+          : "";
+        sigSentences.push(`전체 시청 기준 가장 많이 본 채널은 '${threeSignals.topChannelAll.name}'${chCatPart} ${threeSignals.topChannelAll.count}회입니다.`);
+      }
+      if (threeSignals.searchInterest.available) {
+        const concreteTopics = threeSignals.searchInterest.groups.map((g) => g.topic);
+        const diffTopics = threeSignals.topChannelAll.category !== "카테고리 미확인"
+          ? concreteTopics.filter((t) => t !== threeSignals.topChannelAll.category)
+          : [];
+        if (diffTopics.length > 0) {
+          const sampleKw = threeSignals.searchInterest.groups.find((g) => g.topic === diffTopics[0])?.items[0];
+          sigSentences.push(`반면 검색에서는 '${diffTopics[0]}'(${sampleKw ? `${sampleKw.kw} ${sampleKw.cnt}회` : "상위 검색어"} 등)를 직접 찾아보는 다른 관심사가 드러납니다.`);
+        } else if (concreteTopics.length > 0) {
+          const firstG = threeSignals.searchInterest.groups[0];
+          sigSentences.push(`검색에서는 '${firstG.topic}'(${firstG.items.map((x) => `${x.kw} ${x.cnt}회`).slice(0, 2).join("·")}) 관련 키워드를 직접 찾았습니다.`);
+        } else if (threeSignals.searchInterest.ungrouped.length > 0) {
+          const firstU = threeSignals.searchInterest.ungrouped[0];
+          sigSentences.push(`검색에서는 '${firstU.kw}'(${firstU.cnt}회) 등을 직접 찾아보았습니다.`);
+        }
+      }
+      if (threeSignals.topRewatchedVideo.available) {
+        sigSentences.push(`가장 많이 다시 본 영상은 '${threeSignals.topRewatchedVideo.title}'(총 ${threeSignals.topRewatchedVideo.count}회 시청)입니다.`);
+      }
+      const threeSignalsSummary = sigSentences.slice(0, 2).join(" ");
 
       const timedDates = watchEvents
         .filter((w) => w.event_time)
@@ -2121,14 +2187,16 @@
             const topRecentCh = Object.entries(risingChMap).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
             return { rising: diffs[0] || null, falling: diffs[diffs.length - 1] || null, topRecentCh };
           })(),
-          topSearches: Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 8),
-          topRewatched: Object.entries(videoVisitCounts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4)
+          topSearches: topSearchList,
+          topRewatched: topRewatchedArr
         },
         idealVsReal,
         formatCounts: { longCount: confirmedLongCount, unconfirmedCount, shortsCount: confirmedShortsCount, confirmedShortsCount, rapidBurstCount, rapidInferredCount: hasStrictFormat ? 0 : rapidBurstCount, hasStrictFormat },
         highlights: {
           topChannels,
           mostWatchedCreator: { name: topChName, detail: `전체 시청 중 가장 빈번하게 등장한 채널이며, 주로 '${topTopicName}' 분야에서 소비되었습니다.` },
+          threeSignals,
+          threeSignalsSummary,
           topInterests,
           channelsScope: confirmedLongCount > 0 ? "long_only" : (unconfirmedCount > 0 ? "unconfirmed_non_shorts" : "empty_long"),
           interestsScope: useLongOnly ? "long_only" : "all_fallback"
@@ -2689,7 +2757,7 @@
         document.getElementById("insight-summary-body").innerHTML = `
           <p><strong class="font-bold text-neutral-950">1. 무엇을 분석했나요?</strong> ${factCheck.summaryTakeaway.whatAnalyzed}</p>
           <p><strong class="font-bold text-neutral-950">2. 형식 및 시청 리듬은?</strong> 확인된 쇼츠 <strong class="text-red-600">${(factCheck.formatCounts?.confirmedShortsCount || 0).toLocaleString()}건</strong> · 확인된 롱폼 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong>${(factCheck.formatCounts?.unconfirmedCount || 0) > 0 ? ` · 형식 미확인 <strong class="text-neutral-800">${factCheck.formatCounts.unconfirmedCount.toLocaleString()}건</strong>` : ""} — ${factCheck.summaryTakeaway.soWhat}</p>
-          <p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 이렇게 활용해 보세요:</strong> ${factCheck.summaryTakeaway.nextAction}</p>
+          ${factCheck.highlights.threeSignalsSummary ? `<p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 세 가지 기록 한눈에 보기:</strong> ${escapeHtml(factCheck.highlights.threeSignalsSummary)}</p>` : `<p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 이렇게 활용해 보세요:</strong> ${factCheck.summaryTakeaway.nextAction}</p>`}
         `;
 
         const chScope = factCheck.highlights.channelsScope;
@@ -2722,8 +2790,53 @@
           });
         });
 
-        document.getElementById("most-watched-name").textContent = factCheck.highlights.mostWatchedCreator.name;
-        document.getElementById("most-watched-detail").textContent = factCheck.highlights.mostWatchedCreator.detail;
+        const sig = factCheck.highlights.threeSignals;
+        if (sig) {
+          const chHtml = sig.topChannelAll.available
+            ? `<div class="border-b border-neutral-100 pb-2.5">
+                 <p class="font-mono text-[10px] font-bold text-neutral-500">① 가장 많이 본 채널 (전체 시청 기준)</p>
+                 <p class="mt-1 text-sm font-black text-neutral-950 break-words">${escapeHtml(sig.topChannelAll.name)}</p>
+                 <p class="mt-0.5 font-mono text-[11px] text-neutral-700">${sig.topChannelAll.count.toLocaleString()}회 · <span class="${sig.topChannelAll.category === "카테고리 미확인" ? "text-neutral-500" : "font-bold text-red-600"}">${escapeHtml(sig.topChannelAll.category)}</span></p>
+               </div>`
+            : `<div class="border-b border-neutral-100 pb-2.5">
+                 <p class="font-mono text-[10px] font-bold text-neutral-500">① 가장 많이 본 채널 (전체 시청 기준)</p>
+                 <p class="mt-1 text-neutral-500">시청 기록 없음</p>
+               </div>`;
+
+          let searchHtml = `<p class="mt-1 text-neutral-500">검색 기록 없음</p>`;
+          if (sig.searchInterest.available) {
+            const parts = [];
+            sig.searchInterest.groups.forEach((g) => {
+              const kwLine = g.items.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
+              parts.push(`<div class="leading-relaxed break-words"><span class="inline-block bg-neutral-900 text-white px-1.5 py-0.5 font-mono text-[10px] font-bold mr-1">${escapeHtml(g.topic)}</span>${kwLine}</div>`);
+            });
+            if (sig.searchInterest.ungrouped.length) {
+              const uLine = sig.searchInterest.ungrouped.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
+              parts.push(`<div class="leading-relaxed text-neutral-700 break-words">${uLine}</div>`);
+            }
+            searchHtml = `<div class="mt-1.5 space-y-1.5">${parts.join("")}</div>`;
+          }
+
+          const rewatchHtml = sig.topRewatchedVideo.available
+            ? `<div class="pt-0.5 min-w-0">
+                 <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상</p>
+                 <p class="mt-1 font-bold text-neutral-950 break-words line-clamp-2" title="${escapeHtml(sig.topRewatchedVideo.title)}">${escapeHtml(sig.topRewatchedVideo.title)}</p>
+                 <p class="mt-0.5 font-mono text-[11px] font-bold text-red-600">총 ${sig.topRewatchedVideo.count}회 시청</p>
+               </div>`
+            : `<div class="pt-0.5">
+                 <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상</p>
+                 <p class="mt-1 text-neutral-500">반복 시청 기록 없음</p>
+               </div>`;
+
+          setHtml("three-signals-body", `
+            ${chHtml}
+            <div class="border-b border-neutral-100 pb-2.5 min-w-0">
+              <p class="font-mono text-[10px] font-bold text-neutral-500">② 직접 찾아본 관심사 (상위 검색어)</p>
+              ${searchHtml}
+            </div>
+            ${rewatchHtml}
+          `);
+        }
 
         // Donut SVG
         const items = factCheck.highlights.topInterests;
