@@ -1725,7 +1725,7 @@
       const musicSkipped = excludeYoutubeMusic ? rawEvents.filter((e) => e.is_music).length : 0;
       const events = excludeYoutubeMusic ? rawEvents.filter((e) => !e.is_music) : rawEvents;
       const channelInferredTopics = buildChannelTopicMap(events);
-      let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, stdCount = 0;
+      let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, confirmedShortsCount = 0, rapidInferredCount = 0, stdCount = 0;
       let timedWatch = 0, nightWatch = 0, consecShorts = 0, repeatedShorts = 0, stimulusHits = 0;
       const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {};
       const hourlyCounts = new Array(24).fill(0);
@@ -1753,7 +1753,9 @@
         const lowCh = (ev.channel_name || "").toLowerCase();
         const hasShortCue = lowUrl.includes("/shorts/") || lowTitle.includes("#shorts") || lowTitle.includes("#쇼츠") || /(쇼츠|숏츠|숏포|shorts)/.test(lowCh);
         const manualShorts = ev.channel_name && resolveChannelTopic(ev.channel_name) === "쇼츠(제외)";
-        ev._isShort = ev.content_format === "shorts" || hasShortCue || rapidShort || Boolean(manualShorts);
+        const isConfirmed = ev.content_format === "shorts" || hasShortCue || Boolean(manualShorts);
+        ev._isShort = isConfirmed || rapidShort;
+        ev._shortSource = isConfirmed ? "confirmed" : (rapidShort ? "rapid" : null);
       }
 
       // 0-1) 채널 단위 쇼츠 주력 전파: 3회 이상 시청 중 65% 이상이 쇼츠면 해당 채널의 나머지 띄엄띄엄 시청도 쇼츠로 통합
@@ -1772,6 +1774,7 @@
       for (const ev of watchEvList) {
         if (ev.channel_name && shortsDominantChannels.has(ev.channel_name)) {
           ev._isShort = true;
+          if (!ev._shortSource) ev._shortSource = "rapid";
         }
       }
 
@@ -1788,6 +1791,8 @@
           watchEvents.push({ ...ev, topic });
           if (isShort) {
             shortsCount++;
+            if (ev._shortSource === "confirmed") confirmedShortsCount++;
+            else rapidInferredCount++;
             consecShorts++;
             if (consecShorts >= 2) repeatedShorts++;
           } else {
@@ -1936,14 +1941,14 @@
         idealVsReal = { available: true, alignmentScore, gapMessage, breakdown, comments };
       }
 
-      const activeChMap = Object.keys(longChDist).length >= 3 ? longChDist : chDist;
-      const topChannels = Object.entries(activeChMap).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({
+      const topChannels = Object.entries(longChDist).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({
         name,
         count: `${count}회`,
         longCount: longChDist[name] || 0,
         shortCount: shortChDist[name] || 0,
         topic: resolveChannelTopic(name) || channelInferredTopics[name] || estimateTopic(name)
       }));
+      const overallTopEntry = Object.entries(chDist).sort((a, b) => b[1] - a[1])[0];
       const totalCons = Math.max(1, Object.values(activeConsTopics).reduce((a, b) => a + b, 0));
       const topInterests = Object.entries(activeConsTopics).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, c]) => ({ name, pct: `${Math.round((c / totalCons) * 100)}%` }));
 
@@ -1951,7 +1956,7 @@
       if (nightPct >= 30) badges.push("🌙 새벽 감성 올빼미");
       if (repeatedShortPct >= 35) badges.push("⚡ 쇼츠 연쇄 탑승자");
 
-      const topChName = topChannels[0]?.name || "기록 부족";
+      const topChName = overallTopEntry?.[0] || "기록 부족";
       const topTopicName = topInterests[0]?.name || "일상·기타";
 
       return {
@@ -2021,7 +2026,7 @@
           topRewatched: Object.entries(videoVisitCounts).filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4)
         },
         idealVsReal,
-        formatCounts: { longCount: stdCount, shortsCount },
+        formatCounts: { longCount: stdCount, shortsCount, confirmedShortsCount, rapidInferredCount },
         highlights: {
           topChannels,
           mostWatchedCreator: { name: topChName, detail: `전체 시청 중 가장 빈번하게 등장한 채널이며, 주로 '${topTopicName}' 분야에서 소비되었습니다.` },
@@ -2492,11 +2497,13 @@
           <div class="space-y-2">
             <div>
               <span class="mr-2 font-mono font-bold ${isMatch ? "text-white" : "text-red-400"}">${isMatch ? "[메타인지 적중]" : "[설문 vs 실제 반전!]"}</span>
-              <span class="font-bold text-white">${
-                isMatch
-                  ? `설문으로 응답한 내 모습(${expVal}점)과 실제 기록(${actVal}점)이 거의 일치해요!`
-                  : `설문에서는 ${names[topK]}을 ${expVal}점처럼 답했지만, 실제 데이터는 ${actVal}점으로 ${actVal - expVal > 0 ? "+" : ""}${actVal - expVal}점 차이가 났어요.`
-              }</span>
+              <span class="font-bold text-white">${(() => {
+                const eT = formatAxisTendency(topK, expVal);
+                const aT = formatAxisTendency(topK, actVal);
+                return isMatch
+                  ? `설문(${eT.sideLabel} ${eT.pct}%)과 실제 기록(${aT.sideLabel} ${aT.pct}%)이 거의 일치해요!`
+                  : `설문에서는 ${names[topK]}을 '${eT.sideLabel} ${eT.pct}%'로 답했지만, 실제 기록은 '${aT.sideLabel} ${aT.pct}%'로 나타났어요.`;
+              })()}</span>
             </div>
             <p class="border-l-2 border-red-500 pl-3 text-xs leading-relaxed text-neutral-300">${comment}</p>
           </div>
@@ -2526,7 +2533,9 @@
           const act = Math.round(factCheck.scores[m.key]);
           const diff = act - exp;
           const abs = Math.abs(diff);
-          const lbl = abs < 10 ? "거의 일치" : diff > 0 ? `+${diff}점 더 ${m.right}` : `${diff}점 더 ${m.left}`;
+          const expT = formatAxisTendency(m.key, exp);
+          const actT = formatAxisTendency(m.key, act);
+          const lbl = abs < 10 ? "거의 일치" : diff > 0 ? `${Math.abs(diff)}%p 더 ${m.right}` : `${Math.abs(diff)}%p 더 ${m.left}`;
           return `
             <div class="space-y-3 border border-neutral-200 bg-neutral-50 p-4">
               <div class="flex items-center justify-between">
@@ -2534,11 +2543,11 @@
                 <span class="font-mono text-[11px] font-bold ${abs >= 15 ? "text-red-600" : "text-neutral-600"}">${lbl}</span>
               </div>
               <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-xs"><span class="text-neutral-500">설문 (예상)</span><span class="font-mono font-bold text-neutral-700">${exp}점</span></div>
+                <div class="flex items-center justify-between text-xs"><span class="text-neutral-500">설문 (예상)</span><span class="font-mono font-bold text-neutral-700">${expT.sideLabel} ${expT.pct}%</span></div>
                 <div class="h-2 w-full bg-neutral-200"><div class="h-full bg-neutral-400" style="width:${Math.min(100, exp)}%"></div></div>
               </div>
               <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-xs"><span class="font-bold text-neutral-950">실제 (팩트)</span><span class="font-mono font-bold text-red-600">${act}점</span></div>
+                <div class="flex items-center justify-between text-xs"><span class="font-bold text-neutral-950">실제 (팩트)</span><span class="font-mono font-bold text-red-600">${actT.sideLabel} ${actT.pct}%</span></div>
                 <div class="h-2 w-full bg-neutral-200"><div class="h-full bg-neutral-950" style="width:${Math.min(100, act)}%"></div></div>
               </div>
               <p class="border-t border-neutral-200 pt-2 text-[11px] leading-relaxed text-neutral-600">${
@@ -2557,7 +2566,7 @@
         document.getElementById("insight-source-label").textContent = factCheck.sourceLabel;
         document.getElementById("insight-summary-body").innerHTML = `
           <p><strong class="font-bold text-neutral-950">1. 무엇을 분석했나요?</strong> ${factCheck.summaryTakeaway.whatAnalyzed}</p>
-          <p><strong class="font-bold text-neutral-950">2. 롱폼 vs 쇼츠 비중은?</strong> 일반 롱폼 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong> · 쇼츠/빠른 넘김 <strong class="text-red-600">${(factCheck.formatCounts?.shortsCount || 0).toLocaleString()}건</strong> — ${factCheck.summaryTakeaway.soWhat}</p>
+          <p><strong class="font-bold text-neutral-950">2. 롱폼 vs 쇼츠 비중은?</strong> 일반 롱폼 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong> · 쇼츠/빠른 넘김 <strong class="text-red-600">${(factCheck.formatCounts?.shortsCount || 0).toLocaleString()}건</strong>${factCheck.formatCounts?.rapidInferredCount > 0 ? ` <span class="text-xs text-neutral-500">(확인된 쇼츠 ${(factCheck.formatCounts?.confirmedShortsCount || 0).toLocaleString()}건 · 75초 이내 연속 이동 추정 ${(factCheck.formatCounts?.rapidInferredCount || 0).toLocaleString()}건)</span>` : ""} — ${factCheck.summaryTakeaway.soWhat}</p>
           <p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 이렇게 활용해 보세요:</strong> ${factCheck.summaryTakeaway.nextAction}</p>
         `;
 
@@ -2574,7 +2583,7 @@
               </div>
             </li>
           `).join("")
-          : `<li class="text-xs text-neutral-500">채널 정보 없음</li>`;
+          : `<li class="text-xs text-neutral-500 py-2">롱폼 시청 기록이 없습니다. 전체 최애 크리에이터는 옆 카드를 확인하세요.</li>`;
         chListEl.querySelectorAll(".ch-topic-select").forEach((sel) => {
           sel.addEventListener("change", (e) => {
             const chName = e.target.getAttribute("data-ch-override");
