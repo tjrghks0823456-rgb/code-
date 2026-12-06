@@ -1221,7 +1221,7 @@
                 title_url: `https://www.youtube.com/watch?v=${it.id}`,
                 channel_name: it.snippet?.channelTitle || "",
                 channel_id: it.snippet?.channelId || "",
-                content_format: dur !== null && dur <= 60 ? "shorts" : "standard_video",
+                duration_sec: dur,
                 topic: mappedTopic !== "일상·기타" ? mappedTopic : undefined,
                 event_time: it.snippet?.publishedAt || null
               });
@@ -1814,9 +1814,13 @@
       const videoVisitCounts = {};
       const watchEvents = [];
 
-      // 0) 형식 판별(확인된 쇼츠 / 확인된 롱폼 / 미확인)과 75초 이내 빠른 연속 시청(행동 지표)을 엄격히 분리
+      // 0) 고유 영상 ID 기준 1회 형식 판별(쇼츠 / 일반 영상 / 미확인) + 75초 연속 시청(행동 지표) 완전 분리
+      // - 직접 근거: URL 경로(/shorts/) 또는 명시적 content_format("shorts" / "standard_video")만 인정
+      // - watch?v=, 제목 해시태그, 채널명, 영상 길이, 75초 연속 클릭, 채널 일괄 적용은 확정 근거로 쓰지 않음
       const watchEvList = events.filter((e) => (e.action_type || "view") === "view" || e.action_type === "watch");
       const watchTimes = watchEvList.map((e) => (e.event_time ? new Date(e.event_time).getTime() : NaN));
+      const videoFormatMap = {};
+
       for (let idx = 0; idx < watchEvList.length; idx++) {
         const ev = watchEvList[idx];
         const tCur = watchTimes[idx];
@@ -1827,38 +1831,53 @@
           if (!Number.isNaN(tPrev) && Math.abs(tPrev - tCur) / 1000 <= 75) rapidBurst = true;
           if (!Number.isNaN(tNext) && Math.abs(tCur - tNext) / 1000 <= 75) rapidBurst = true;
         }
-        const lowUrl = (ev.title_url || "").toLowerCase();
-        const lowTitle = (ev.title || "").toLowerCase();
-        const lowCh = (ev.channel_name || "").toLowerCase();
-        const hasShortCue = lowUrl.includes("/shorts/") || lowTitle.includes("#shorts") || lowTitle.includes("#쇼츠") || /(쇼츠|숏츠|숏포|shorts)/.test(lowCh);
-        const manualShorts = ev.channel_name && resolveChannelTopic(ev.channel_name) === "쇼츠(제외)";
-        const isConfirmedShort = ev.content_format === "shorts" || hasShortCue || Boolean(manualShorts);
-        const isConfirmedLong = !isConfirmedShort && ev.content_format === "standard_video";
-        ev._isShort = isConfirmedShort;
-        ev._isConfirmedLong = isConfirmedLong;
-        ev._isUnconfirmed = !isConfirmedShort && !isConfirmedLong;
         ev._isRapidBurst = rapidBurst;
+
+        const vid = extractYoutubeVideoId(ev.title_url);
+        ev._videoId = vid;
+        if (!vid) continue;
+
+        if (!videoFormatMap[vid]) {
+          videoFormatMap[vid] = { sawShorts: false, sawStandard: false, sources: new Set(), status: "unconfirmed", reason: "no_direct_evidence" };
+        }
+        const lowUrl = (ev.title_url || "").toLowerCase();
+        if (lowUrl.includes("/shorts/")) {
+          videoFormatMap[vid].sawShorts = true;
+          videoFormatMap[vid].sources.add("url_shorts");
+        }
+        if (ev.content_format === "shorts") {
+          videoFormatMap[vid].sawShorts = true;
+          videoFormatMap[vid].sources.add("explicit_shorts");
+        } else if (ev.content_format === "standard_video") {
+          videoFormatMap[vid].sawStandard = true;
+          videoFormatMap[vid].sources.add("explicit_standard");
+        }
       }
 
-      // 0-1) 확인된 쇼츠(해시태그·URL·채널명·수동지정) 비중이 65% 이상인 채널만 쇼츠 주력 채널로 통합
-      const chShortStats = {};
-      for (const ev of watchEvList) {
-        if (!ev.channel_name) continue;
-        if (!chShortStats[ev.channel_name]) chShortStats[ev.channel_name] = { total: 0, shorts: 0 };
-        chShortStats[ev.channel_name].total += 1;
-        if (ev._isShort) chShortStats[ev.channel_name].shorts += 1;
-      }
-      const shortsDominantChannels = new Set(
-        Object.entries(chShortStats)
-          .filter(([, st]) => st.total >= 3 && (st.shorts / st.total) >= 0.65)
-          .map(([ch]) => ch)
-      );
-      for (const ev of watchEvList) {
-        if (ev.channel_name && shortsDominantChannels.has(ev.channel_name)) {
-          ev._isShort = true;
-          ev._isConfirmedLong = false;
-          ev._isUnconfirmed = false;
+      // 고유 영상 ID당 1회 확정 (근거 충돌 시 미확인 처리)
+      for (const vid of Object.keys(videoFormatMap)) {
+        const entry = videoFormatMap[vid];
+        if (entry.sawShorts && entry.sawStandard) {
+          entry.status = "unconfirmed";
+          entry.reason = "conflicting_evidence";
+        } else if (entry.sawShorts) {
+          entry.status = "shorts";
+          entry.reason = Array.from(entry.sources).join("+");
+        } else if (entry.sawStandard) {
+          entry.status = "standard";
+          entry.reason = Array.from(entry.sources).join("+");
+        } else {
+          entry.status = "unconfirmed";
+          entry.reason = "no_direct_evidence";
         }
+      }
+
+      for (const ev of watchEvList) {
+        const st = ev._videoId && videoFormatMap[ev._videoId] ? videoFormatMap[ev._videoId].status : "unconfirmed";
+        ev._formatStatus = st;
+        ev._isShort = st === "shorts";
+        ev._isConfirmedLong = st === "standard";
+        ev._isUnconfirmed = st === "unconfirmed";
       }
 
       for (const ev of events) {
@@ -1906,12 +1925,9 @@
           const qTxt = (ev.title || "").trim();
           if (qTxt) searchCounts[qTxt] = (searchCounts[qTxt] || 0) + 1;
         } else if (act === "like") {
-          watchCount++;
-          if (isShort) { shortsCount++; confirmedShortsCount++; }
-          else { stdCount++; if (ev.content_format === "standard_video") confirmedLongCount++; else unconfirmedCount++; }
           if (STIMULUS_TITLE_PATTERN.test(ev.title || "")) stimulusHits++;
           consTopics[topic] = (consTopics[topic] || 0) + 1;
-          if (!isShort) longConsTopics[topic] = (longConsTopics[topic] || 0) + 1;
+          if (ev.content_format === "standard_video") longConsTopics[topic] = (longConsTopics[topic] || 0) + 1;
         } else if (act === "subscription") {
           subCount++;
           subTopics[topic] = (subTopics[topic] || 0) + 1;
@@ -1943,7 +1959,15 @@
       const concentration = concParts.length ? Math.round(concParts.reduce((a, b) => a + b, 0) / concParts.length) : 50;
 
       const knownStrict = confirmedShortsCount + confirmedLongCount;
-      const hasStrictFormat = knownStrict >= 5 && (confirmedLongCount > 0 || unconfirmedCount === 0);
+      const determinationRatePct = watchCount > 0 ? Math.round((knownStrict / watchCount) * 1000) / 10 : 0;
+      const uniqueIds = Object.keys(videoFormatMap);
+      const uniqueShortsIds = uniqueIds.filter((id) => videoFormatMap[id].status === "shorts").length;
+      const uniqueStandardIds = uniqueIds.filter((id) => videoFormatMap[id].status === "standard").length;
+      const uniqueUnconfirmedIds = uniqueIds.filter((id) => videoFormatMap[id].status === "unconfirmed").length;
+      const uniqueDeterminationRatePct = uniqueIds.length > 0
+        ? Math.round(((uniqueShortsIds + uniqueStandardIds) / uniqueIds.length) * 1000) / 10
+        : 0;
+      const hasStrictFormat = knownStrict >= 5 && determinationRatePct >= 20 && (confirmedLongCount > 0 || unconfirmedCount === 0);
       const rapidBurstRatio = watchCount > 0 ? rapidBurstCount / watchCount : 0;
       const shortsRatio = hasStrictFormat
         ? (confirmedShortsCount / Math.max(1, knownStrict))
@@ -2224,7 +2248,24 @@
           topRewatched: topRewatchedArr
         },
         idealVsReal,
-        formatCounts: { longCount: confirmedLongCount, unconfirmedCount, shortsCount: confirmedShortsCount, confirmedShortsCount, rapidBurstCount, rapidInferredCount: hasStrictFormat ? 0 : rapidBurstCount, hasStrictFormat },
+        formatCounts: {
+          watchCount,
+          longCount: confirmedLongCount,
+          unconfirmedCount,
+          shortsCount: confirmedShortsCount,
+          confirmedShortsCount,
+          determinationRatePct,
+          uniqueFormatStats: {
+            totalUniqueIds: uniqueIds.length,
+            shortsIds: uniqueShortsIds,
+            standardIds: uniqueStandardIds,
+            unconfirmedIds: uniqueUnconfirmedIds,
+            uniqueDeterminationRatePct
+          },
+          rapidBurstCount,
+          rapidInferredCount: hasStrictFormat ? 0 : rapidBurstCount,
+          hasStrictFormat
+        },
         highlights: {
           topChannels,
           mostWatchedCreator: { name: topChName, detail: `전체 시청 중 가장 빈번하게 등장한 채널이며, 주로 '${topTopicName}' 분야에서 소비되었습니다.` },
@@ -2237,9 +2278,9 @@
         summaryTakeaway: {
           whatAnalyzed: `총 ${events.length.toLocaleString()}건(시청 ${watchCount}건 · 검색 ${searchCount}건)의 유튜브 흔적을 분석했어요.`,
           soWhat: (watchCount > 0 && events.some((e) => (e.action_type || "view") === "view" || e.action_type === "watch" || e.action_type === "search"))
-            ? (unconfirmedCount > 0 && confirmedLongCount === 0
-                ? `Takeout HTML에는 영상 길이 정보가 없어 확인된 쇼츠 ${confirmedShortsCount}건 · 형식 미확인 ${unconfirmedCount}건으로 집계했고, 75초 이내 빠른 연속 시청은 ${rapidBurstCount}건(${Math.round(rapidBurstRatio * 100)}%)·심야(00~06시) 비중은 ${nightPct}%입니다.`
-                : `확인된 쇼츠 비중은 ${Math.round(shortsRatio * 100)}%이고, 75초 이내 빠른 연속 시청은 ${Math.round(rapidBurstRatio * 100)}% · 심야(00~06시) 비중은 ${nightPct}%로 나타났습니다.`)
+            ? (!hasStrictFormat
+                ? `판별 근거가 있는 표본이 부족해(${determinationRatePct}%) 형식 비율 단정은 보류했고, 75초 이내 빠른 연속 시청은 ${rapidBurstCount.toLocaleString()}건(${Math.round(rapidBurstRatio * 100)}%)·심야(00~06시) 비중은 ${nightPct}%입니다.`
+                : `판별된 표본 기준 쇼츠 ${Math.round(shortsRatio * 100)}% · 일반 영상 ${100 - Math.round(shortsRatio * 100)}%이며, 75초 이내 빠른 연속 시청은 ${Math.round(rapidBurstRatio * 100)}% · 심야(00~06시) 비중은 ${nightPct}%입니다.`)
             : `좋아요·재생목록 기준 확인된 롱폼 ${confirmedLongCount}건 · 쇼츠 ${confirmedShortsCount}건 · 미확인 ${unconfirmedCount}건으로 나타났습니다.`,
           nextAction: idealVsReal.available ? idealVsReal.gapMessage : "설문 점수와의 반전 차이를 아래 3축 비교 카드에서 확인해 보세요."
         }
@@ -2789,7 +2830,7 @@
         document.getElementById("insight-source-label").textContent = factCheck.sourceLabel;
         document.getElementById("insight-summary-body").innerHTML = `
           <p><strong class="font-bold text-neutral-950">1. 무엇을 분석했나요?</strong> ${factCheck.summaryTakeaway.whatAnalyzed}</p>
-          <p><strong class="font-bold text-neutral-950">2. 형식 및 시청 리듬은?</strong> 확인된 쇼츠 <strong class="text-red-600">${(factCheck.formatCounts?.confirmedShortsCount || 0).toLocaleString()}건</strong> · 확인된 롱폼 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong>${(factCheck.formatCounts?.unconfirmedCount || 0) > 0 ? ` · 형식 미확인 <strong class="text-neutral-800">${factCheck.formatCounts.unconfirmedCount.toLocaleString()}건</strong>` : ""} — ${factCheck.summaryTakeaway.soWhat}</p>
+          <p><strong class="font-bold text-neutral-950">2. 형식 판별 및 시청 리듬은?</strong> 전체 시청 <strong class="text-neutral-950">${(factCheck.formatCounts?.watchCount || 0).toLocaleString()}건</strong> 중 쇼츠 <strong class="text-red-600">${(factCheck.formatCounts?.confirmedShortsCount || 0).toLocaleString()}건</strong> · 일반 영상 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong> · 미확인 <strong class="text-neutral-700">${(factCheck.formatCounts?.unconfirmedCount || 0).toLocaleString()}건</strong> <span class="font-mono text-xs text-neutral-500">(판별률 ${factCheck.formatCounts?.determinationRatePct ?? 0}%)</span> — ${factCheck.summaryTakeaway.soWhat}</p>
           ${factCheck.highlights.threeSignalsSummary ? `<p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 세 가지 기록 한눈에 보기:</strong> ${escapeHtml(factCheck.highlights.threeSignalsSummary)}</p>` : `<p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 이렇게 활용해 보세요:</strong> ${factCheck.summaryTakeaway.nextAction}</p>`}
         `;
 
