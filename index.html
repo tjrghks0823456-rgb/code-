@@ -1874,6 +1874,35 @@
       return inferred;
     }
 
+    function normMatchText(s) {
+      return String(s || "").toLowerCase().replace(/\s+/g, "").trim();
+    }
+
+    function isSearchWatchRelated(kw, watchEv) {
+      const rawKw = String(kw || "").trim();
+      const normKw = normMatchText(rawKw);
+      if (normKw.length < 2) return false;
+      const normCh = normMatchText(watchEv.channel_name);
+      const normTitle = normMatchText(watchEv.title);
+
+      if (normCh && normKw === normCh) return true;
+      const tokens = rawKw.toLowerCase().split(/\s+/).map((t) => t.trim()).filter((t) => t.length >= 2);
+      if (normCh && tokens.some((t) => t === normCh)) return true;
+
+      if (normKw.length >= 2 && normTitle.includes(normKw)) return true;
+      if (tokens.length >= 2 && tokens.every((t) => normTitle.includes(t))) return true;
+      if (tokens.length >= 1 && tokens.some((t) => t.length >= 3 && normTitle.includes(t))) return true;
+      return false;
+    }
+
+    function formatElapsedKo(ms) {
+      const sec = Math.max(1, Math.round(ms / 1000));
+      if (sec < 60) return `${sec}초 후`;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return s > 0 ? `${m}분 ${s}초 후` : `${m}분 후`;
+    }
+
     function extractYoutubeVideoId(rawUrl) {
       if (!rawUrl || typeof rawUrl !== "string") return null;
       const m = rawUrl.match(/(?:[?&]v=|youtu\.be\/|\/shorts\/|\/live\/|\/embed\/)([a-zA-Z0-9_-]{11})/);
@@ -2198,26 +2227,96 @@
       const topChCategory = (!topChRawCat || topChRawCat === "일상·기타" || topChRawCat === "쇼츠(제외)") ? "카테고리 미확인" : topChRawCat;
       const topTopicName = topInterests[0]?.name || "일상·기타";
 
+      // Takeout 시청·구독 기록에서 확인되는 실제 채널명 집합(근거 있는 인물·채널 검색 판별용)
+      const knownChannelNormSet = new Set();
+      for (const ev of events) {
+        if (ev.channel_name) {
+          const nc = normMatchText(ev.channel_name);
+          if (nc.length >= 2) knownChannelNormSet.add(nc);
+        }
+      }
+
       const allSearchEntries = Object.entries(searchCounts).sort((a, b) => b[1] - a[1]);
       const topSearchList = allSearchEntries.slice(0, 8);
       const searchGroupMap = {};
       const searchGroupTotals = {};
       const allSearchUngrouped = [];
+      const personChannelItems = [];
+      let personChannelTotalCount = 0;
       let searchClassifiedCount = 0;
       let searchUnclassifiedCount = 0;
 
       for (const [kw, cnt] of allSearchEntries) {
         const tp = estimateSearchTopic(kw);
-        if (tp && tp !== "일상·기타") {
+        const hasTopic = Boolean(tp && tp !== "일상·기타");
+        const cleanKw = String(kw || "").trim();
+        const normKw = normMatchText(cleanKw);
+        const tokens = cleanKw.toLowerCase().split(/\s+/).map((t) => t.trim()).filter((t) => t.length >= 2);
+        const isKnownPersonChannel = (normKw.length >= 2 && knownChannelNormSet.has(normKw)) || tokens.some((t) => knownChannelNormSet.has(t));
+
+        if (isKnownPersonChannel) {
+          personChannelTotalCount += cnt;
+          personChannelItems.push({ kw, cnt, topic: hasTopic ? tp : "주제 미확인" });
+        }
+        if (hasTopic) {
           searchClassifiedCount += cnt;
           searchGroupTotals[tp] = (searchGroupTotals[tp] || 0) + cnt;
           if (!searchGroupMap[tp]) searchGroupMap[tp] = [];
           searchGroupMap[tp].push({ kw, cnt });
         } else {
           searchUnclassifiedCount += cnt;
-          allSearchUngrouped.push({ kw, cnt });
+          if (!isKnownPersonChannel) {
+            allSearchUngrouped.push({ kw, cnt });
+          }
         }
       }
+
+      // 검색 직후 5분 이내 첫 번째 관련 시청 기록 연결 (시각순 정렬, 같은 시각/누락 시각 보류, 1:1 매칭)
+      const timeline = [];
+      events.forEach((ev, idx) => {
+        const act = ev.action_type || "view";
+        if (act !== "search" && act !== "view" && act !== "watch") return;
+        if (!ev.event_time) return;
+        const tMs = new Date(ev.event_time).getTime();
+        if (Number.isNaN(tMs)) return;
+        timeline.push({ kind: act === "search" ? "search" : "watch", t: tMs, ev, origIdx: idx });
+      });
+      timeline.sort((a, b) => a.t - b.t || a.origIdx - b.origIdx);
+
+      const usedWatchIdx = new Set();
+      const postSearchLinks = [];
+      for (let i = 0; i < timeline.length; i++) {
+        const item = timeline[i];
+        if (item.kind !== "search") continue;
+        const kw = (item.ev.title || "").trim();
+        if (!kw) continue;
+
+        for (let j = i + 1; j < timeline.length; j++) {
+          const nextItem = timeline[j];
+          if (nextItem.t === item.t) continue; // 같은 시각은 순서 확인 불가로 보류
+          if (nextItem.kind === "search") break; // 5분 내 다른 검색이 끼면 중단
+          if (nextItem.kind === "watch") {
+            const deltaMs = nextItem.t - item.t;
+            if (deltaMs > 0 && deltaMs <= 5 * 60 * 1000 && !usedWatchIdx.has(j) && isSearchWatchRelated(kw, nextItem.ev)) {
+              usedWatchIdx.add(j);
+              const wEv = nextItem.ev;
+              const vid = extractYoutubeVideoId(wEv.title_url);
+              const vTopic = (vid && videoTopicMap[vid]) ? videoTopicMap[vid] : estimateTopic(wEv.title || "");
+              postSearchLinks.push({
+                searchTime: item.t,
+                query: kw,
+                videoTitle: wEv.title || "(제목 없음)",
+                channelName: wEv.channel_name || "",
+                elapsedLabel: formatElapsedKo(deltaMs),
+                topic: vTopic && vTopic !== "일상·기타" ? vTopic : null,
+                url: vid ? `https://www.youtube.com/watch?v=${vid}` : null
+              });
+            }
+            break; // 첫 번째 시청만 확인
+          }
+        }
+      }
+      const recentPostSearchLinks = postSearchLinks.sort((a, b) => b.searchTime - a.searchTime).slice(0, 3);
       const searchGroups = Object.entries(searchGroupMap)
         .map(([topic, items]) => {
           let subBreakdown = [];
@@ -2284,6 +2383,9 @@
           totalSearchCount: searchCount,
           classifiedCount: searchClassifiedCount,
           unclassifiedCount: searchUnclassifiedCount,
+          personChannelTotalCount,
+          personChannelItems: personChannelItems.slice(0, 6),
+          postSearchLinks: recentPostSearchLinks,
           sampleSize: topSearchList.length,
           groups: searchGroups,
           ungrouped: searchUngrouped,
@@ -3178,6 +3280,13 @@
               const kwLine = g.items.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
               parts.push(`<div class="leading-relaxed break-words"><span class="inline-block bg-neutral-900 text-white px-1.5 py-0.5 font-mono text-[10px] font-bold mr-1">${escapeHtml(g.topic)} ${g.totalCount}건${escapeHtml(subTag)}</span>${kwLine}</div>`);
             });
+            if (sig.searchInterest.personChannelItems?.length) {
+              const pcLine = sig.searchInterest.personChannelItems.map((x) => {
+                const subLbl = x.topic === "주제 미확인" ? "주제 미확인" : escapeHtml(x.topic);
+                return `<span class="inline-flex items-center gap-1 border border-neutral-900 bg-white px-1.5 py-0.5 text-[11px]"><strong class="text-neutral-950">${escapeHtml(x.kw)}</strong> <span class="font-mono text-[10px] text-neutral-500">${x.cnt}회</span> · <span class="font-mono text-[10px] ${x.topic === "주제 미확인" ? "text-neutral-500" : "font-bold text-red-600"}">${subLbl}</span></span>`;
+              }).join("");
+              parts.push(`<div class="border-t border-dashed border-neutral-300 pt-2 mt-2 space-y-1.5"><span class="inline-block font-mono text-[10px] font-bold text-white bg-neutral-700 px-1.5 py-0.5">인물·채널 검색 ${sig.searchInterest.personChannelTotalCount.toLocaleString()}건</span><div class="flex flex-wrap gap-1.5">${pcLine}</div></div>`);
+            }
             if (sig.searchInterest.ungrouped.length) {
               const uItems = sig.searchInterest.ungrouped.map((x) => `
                 <span class="inline-flex items-center gap-1 border border-neutral-300 bg-white px-1.5 py-0.5 text-[11px]">
@@ -3251,6 +3360,24 @@
               </div>
             </div>
             ${rewatchHtml}
+            ${sig.searchInterest.postSearchLinks?.length ? `
+              <div class="border border-neutral-900 bg-white p-4 space-y-2 min-w-0">
+                <span class="font-mono text-[10px] font-bold text-red-600">④ 검색 직후 시청 기록 (5분 이내 관련 첫 영상)</span>
+                <ul class="space-y-2 text-xs">
+                  ${sig.searchInterest.postSearchLinks.map((lk) => `
+                    <li class="border-b border-neutral-100 pb-1.5 last:border-b-0 break-words">
+                      <span class="font-bold text-neutral-900">${escapeHtml(lk.query)}</span>
+                      <span class="mx-1 font-mono text-neutral-400">→</span>
+                      ${lk.url
+                        ? `<a href="${escapeHtml(lk.url)}" target="_blank" rel="noopener noreferrer" class="font-bold text-neutral-950 underline decoration-neutral-300 hover:text-red-600">${escapeHtml(lk.videoTitle)}</a>`
+                        : `<span class="font-bold text-neutral-950">${escapeHtml(lk.videoTitle)}</span>`
+                      }
+                      <span class="block mt-0.5 font-mono text-[10px] text-neutral-600">${lk.channelName ? `${escapeHtml(lk.channelName)} · ` : ""}${lk.elapsedLabel}${lk.topic ? ` · <strong class="text-red-600">${escapeHtml(lk.topic)}</strong>` : ""}</span>
+                    </li>
+                  `).join("")}
+                </ul>
+              </div>
+            ` : ""}
           `);
           document.querySelectorAll(".search-ov-select").forEach((sel) => {
             sel.addEventListener("change", (e) => {
