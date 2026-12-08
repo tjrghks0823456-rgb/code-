@@ -1853,7 +1853,7 @@
       const channelInferredTopics = buildChannelTopicMap(events);
       let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, confirmedShortsCount = 0, confirmedLongCount = 0, unconfirmedCount = 0, rapidBurstCount = 0, stdCount = 0;
       let timedWatch = 0, nightWatch = 0, consecShorts = 0, repeatedShorts = 0, stimulusHits = 0;
-      const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {};
+      const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {}, topicDaysMap = {}, channelDaysMap = {};
       const hourlyCounts = new Array(24).fill(0);
       const weekdayCounts = new Array(7).fill(0);
       const activeDaySet = new Set();
@@ -1960,7 +1960,14 @@
               const h = dt.getHours();
               hourlyCounts[h]++;
               weekdayCounts[dt.getDay()]++;
-              activeDaySet.add(`${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`);
+              const dayKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+              activeDaySet.add(dayKey);
+              if (!topicDaysMap[topic]) topicDaysMap[topic] = new Set();
+              topicDaysMap[topic].add(dayKey);
+              if (ev.channel_name) {
+                if (!channelDaysMap[ev.channel_name]) channelDaysMap[ev.channel_name] = new Set();
+                channelDaysMap[ev.channel_name].add(dayKey);
+              }
               if (h >= 0 && h < 6) nightWatch++;
             }
           }
@@ -2117,6 +2124,7 @@
       const topChannels = Object.entries(longChDist).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({
         name,
         count: `${count}회`,
+        days: channelDaysMap[name]?.size || 0,
         longCount: longChDist[name] || 0,
         shortCount: shortChDist[name] || 0,
         topic: resolveChannelTopic(name) || channelInferredTopics[name] || estimateTopic(name)
@@ -2159,15 +2167,24 @@
       const overallWatchInterests = Object.entries(consTopics)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 4)
-        .map(([name, c]) => ({ name, count: c, pct: Math.round((c / totalAllWatchTopics) * 100) }));
+        .map(([name, c]) => ({ name, count: c, pct: Math.round((c / totalAllWatchTopics) * 100), days: topicDaysMap[name]?.size || 0 }));
       const concreteWatchInterest = overallWatchInterests.find((x) => x.name !== "일상·기타") || overallWatchInterests[0] || null;
+      const concreteByDays = Object.entries(topicDaysMap)
+        .filter(([tp]) => tp !== "일상·기타" && tp !== "쇼츠(제외)")
+        .map(([tp, set]) => ({ name: tp, days: set.size, count: consTopics[tp] || 0 }))
+        .sort((a, b) => b.days - a.days)[0] || null;
+      const topChByDaysEntry = Object.entries(channelDaysMap)
+        .map(([ch, set]) => ({ name: ch, days: set.size, count: chDist[ch] || 0 }))
+        .sort((a, b) => b.days - a.days)[0] || null;
 
       const threeSignals = {
         watchCount,
         searchCount,
         topChannelAll: overallTopEntry
-          ? { available: true, name: topChName, count: topChCount, category: topChCategory }
-          : { available: false, name: "", count: 0, category: "카테고리 미확인" },
+          ? { available: true, name: topChName, count: topChCount, days: channelDaysMap[topChName]?.size || 0, category: topChCategory }
+          : { available: false, name: "", count: 0, days: 0, category: "카테고리 미확인" },
+        topChByDays: topChByDaysEntry,
+        topTopicByDays: concreteByDays,
         overallWatchInterests,
         searchInterest: {
           available: topSearchList.length > 0,
@@ -2193,8 +2210,9 @@
       const sigSentences = [];
       const watchTopName = concreteWatchInterest?.name || null;
       const watchTopPct = concreteWatchInterest?.pct || 0;
+      const watchTopDaysStr = concreteWatchInterest?.days ? `·${concreteWatchInterest.days}일` : "";
       const watchSummaryPart = watchTopName
-        ? `전체 시청(총 ${watchCount.toLocaleString()}건)에서는 '${watchTopName}'(${watchTopPct}%) 비중이 가장 높고`
+        ? `전체 시청(총 ${watchCount.toLocaleString()}건) 기록에서는 '${watchTopName}'(${watchTopPct}%${watchTopDaysStr})이 가장 자주 나왔고`
         : (threeSignals.topChannelAll.available ? `전체 시청(총 ${watchCount.toLocaleString()}건) 1위 채널은 '${threeSignals.topChannelAll.name}'(${threeSignals.topChannelAll.count}회)이며` : "");
 
       if (threeSignals.searchInterest.available) {
@@ -2205,9 +2223,9 @@
           const sGroup = threeSignals.searchInterest.groups[0];
           const kwSample = sGroup.items.slice(0, 2).map((x) => `${x.kw} ${x.cnt}회`).join("·");
           if (watchTopName && sTopic !== watchTopName) {
-            sigSentences.push(`${watchSummaryPart.replace(/높고$/, "높은 반면,").replace(/고$/, "는 반면,")} 직접 검색(${searchBasis})에서는 '${sTopic}'(${kwSample})를 찾아보는 차이가 나타납니다.`);
+            sigSentences.push(`${watchSummaryPart.replace(/나왔고$/, "나온 반면,").replace(/고$/, "는 반면,")} 직접 검색(${searchBasis})에서는 '${sTopic}'(${kwSample})를 찾아보는 차이가 나타납니다.`);
           } else if (watchTopName && sTopic === watchTopName) {
-            sigSentences.push(`${watchSummaryPart.replace(/높고$/, "높으며,").replace(/고$/, "며,")} 직접 검색(${searchBasis})에서도 같은 '${sTopic}'(${kwSample}) 주제를 찾아보고 있습니다.`);
+            sigSentences.push(`${watchSummaryPart.replace(/나왔고$/, "나왔으며,").replace(/고$/, "며,")} 직접 검색(${searchBasis})에서도 같은 '${sTopic}'(${kwSample}) 주제를 찾아보고 있습니다.`);
           } else {
             sigSentences.push(`직접 검색(${searchBasis})에서는 '${sTopic}'(${kwSample}) 키워드가 확인됩니다.`);
           }
@@ -3030,7 +3048,7 @@
                 <select data-ch-override="${c.name.replace(/"/g, '&quot;')}" title="카테고리 직접 보정" class="ch-topic-select border border-neutral-300 bg-neutral-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-neutral-800 focus:border-neutral-900 focus:outline-none">
                   ${ALL_TOPICS.map((t) => `<option value="${t}" ${c.topic === t ? "selected" : ""}>${t}</option>`).join("")}
                 </select>
-                <span class="font-mono text-xs font-bold w-9 text-right">${c.count}</span>
+                <span class="font-mono text-xs font-bold text-right">${c.count}${c.days ? `<span class="text-[10px] text-neutral-500 font-normal"> (${c.days}일)</span>` : ""}</span>
               </div>
             </li>
           `).join("")
@@ -3069,15 +3087,22 @@
             searchBoxHtml = `${repHeader}<div class="mt-2 space-y-1.5">${parts.join("")}</div>`;
           }
 
+          const daysDiffNote = (sig.topTopicByDays && sig.overallWatchInterests?.[0] && sig.topTopicByDays.name !== sig.overallWatchInterests[0].name && sig.topTopicByDays.days > (sig.overallWatchInterests[0].days || 0))
+            ? `<p class="mt-1.5 text-[11px] text-neutral-700">📅 날짜 수로는 <strong>${escapeHtml(sig.topTopicByDays.name)}</strong>을 가장 여러 날(${sig.topTopicByDays.days}일) 봤어요.</p>`
+            : "";
           const watchInterestsHtml = (sig.overallWatchInterests || []).length
-            ? `<div class="mt-1.5 flex flex-wrap gap-1.5">${sig.overallWatchInterests.slice(0, 3).map((w, idx) => `<span class="border border-neutral-900 px-2 py-0.5 font-mono text-[11px] font-bold ${idx === 0 ? "bg-neutral-900 text-white" : "bg-white text-neutral-800"}">${escapeHtml(w.name)} ${w.pct}%</span>`).join("")}</div>`
+            ? `<div class="mt-1.5 flex flex-wrap gap-1.5">${sig.overallWatchInterests.slice(0, 3).map((w, idx) => `<span class="border border-neutral-900 px-2 py-0.5 font-mono text-[11px] font-bold ${idx === 0 ? "bg-neutral-900 text-white" : "bg-white text-neutral-800"}">${escapeHtml(w.name)} ${w.pct}%${w.days ? ` · ${w.days}일` : ""}</span>`).join("")}</div>${daysDiffNote}`
             : `<p class="mt-1.5 text-neutral-500">시청 관심사 집계 없음</p>`;
 
+          const chDaysDiffNote = (sig.topChByDays && sig.topChannelAll.available && sig.topChByDays.name !== sig.topChannelAll.name && sig.topChByDays.days > sig.topChannelAll.days)
+            ? `<p class="mt-1 font-mono text-[10px] text-neutral-600">여러 날 방문 1위: <strong class="text-neutral-900">${escapeHtml(sig.topChByDays.name)}</strong> (${sig.topChByDays.days}일 · ${sig.topChByDays.count}회)</p>`
+            : "";
           const watchChannelHtml = sig.topChannelAll.available
             ? `<div class="mt-3 border-t border-neutral-200 pt-2.5">
                  <span class="font-mono text-[10px] font-bold text-neutral-500">가장 많이 본 채널 (전체 시청 기준 1위)</span>
-                 <p class="mt-0.5 text-sm font-black text-neutral-950 break-words">${escapeHtml(sig.topChannelAll.name)} <span class="font-mono text-xs font-bold text-red-600">${sig.topChannelAll.count.toLocaleString()}회</span></p>
+                 <p class="mt-0.5 text-sm font-black text-neutral-950 break-words">${escapeHtml(sig.topChannelAll.name)} <span class="font-mono text-xs font-bold text-red-600">${sig.topChannelAll.count.toLocaleString()}회${sig.topChannelAll.days ? ` · ${sig.topChannelAll.days}일` : ""}</span></p>
                  <p class="font-mono text-[11px] ${sig.topChannelAll.category === "카테고리 미확인" ? "text-neutral-500" : "text-neutral-700 font-bold"}">채널 분류: ${escapeHtml(sig.topChannelAll.category)}</p>
+                 ${chDaysDiffNote}
                </div>`
             : `<p class="mt-2 text-neutral-500">시청 기록 없음</p>`;
 
@@ -3103,7 +3128,7 @@
               </div>
               <div class="border border-neutral-900 bg-neutral-50 p-4 min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-1">
-                  <span class="font-mono text-[10px] font-bold text-neutral-900">② 실제로 많이 본 취향</span>
+                  <span class="font-mono text-[10px] font-bold text-neutral-900">② 시청 기록에 자주 나온 주제</span>
                   <span class="font-mono text-[10px] text-neutral-500">전체 시청 ${sig.watchCount.toLocaleString()}건 기준</span>
                 </div>
                 ${watchInterestsHtml}
