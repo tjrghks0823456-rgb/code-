@@ -222,14 +222,37 @@
           <h2 class="mt-1 text-2xl font-black">내 유튜브 알고리즘 통합 리포트</h2>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button id="btn-toggle-takeout-panel" type="button" class="hidden border border-neutral-900 bg-neutral-50 px-3.5 py-2 font-mono text-xs font-bold hover:bg-neutral-900 hover:text-white transition">
+            📂 다른 데이터로 다시 분석 ▾
+          </button>
           <button id="btn-retake-survey" type="button" class="border border-neutral-900 px-4 py-2 text-xs font-bold hover:bg-neutral-100">
             설문 다시 하기
           </button>
         </div>
       </div>
 
+      <!-- 4-Step Story Pager Bar -->
+      <div id="result-stepper" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <button type="button" data-step-btn="1" class="rstep-btn border-2 border-neutral-900 px-3 py-2.5 text-left transition">
+          <span class="block font-mono text-[10px] font-bold opacity-75">PAGE 01</span>
+          <span class="block text-xs font-black">검색 vs 시청 결론</span>
+        </button>
+        <button type="button" data-step-btn="2" class="rstep-btn border-2 border-neutral-900 px-3 py-2.5 text-left transition">
+          <span class="block font-mono text-[10px] font-bold opacity-75">PAGE 02</span>
+          <span class="block text-xs font-black">채널 · 리듬 · 변화</span>
+        </button>
+        <button type="button" data-step-btn="3" class="rstep-btn border-2 border-neutral-900 px-3 py-2.5 text-left transition">
+          <span class="block font-mono text-[10px] font-bold opacity-75">PAGE 03</span>
+          <span class="block text-xs font-black">성향 3축 · 설문 비교</span>
+        </button>
+        <button type="button" data-step-btn="4" class="rstep-btn border-2 border-neutral-900 px-3 py-2.5 text-left transition">
+          <span class="block font-mono text-[10px] font-bold opacity-75">PAGE 04</span>
+          <span class="block text-xs font-black">사원증 · 궁합 공유</span>
+        </button>
+      </div>
+
       <!-- 1. 캐릭터 공유 카드 (Dark Brutalist Hero) -->
-      <div class="border-2 border-neutral-900 bg-neutral-950 p-6 text-white shadow-[4px_4px_0px_#111111] sm:p-8">
+      <div data-rstep="4" class="border-2 border-neutral-900 bg-neutral-950 p-6 text-white shadow-[4px_4px_0px_#111111] sm:p-8">
         <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
           <div class="space-y-3">
             <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
@@ -266,7 +289,7 @@
       </div>
 
       <!-- 친구 궁합 비교 결과 카드 (공유 링크로 접속 후 내 분석 완료 시 표시) -->
-      <div id="match-result-card" class="hidden border-2 border-neutral-900 bg-white p-6 shadow-[5px_5px_0px_#dc2626] space-y-5">
+      <div id="match-result-card" data-rstep="4" class="hidden border-2 border-neutral-900 bg-white p-6 shadow-[5px_5px_0px_#dc2626] space-y-5">
         <div class="flex flex-wrap items-start justify-between gap-4 border-b border-neutral-200 pb-4">
           <div>
             <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
@@ -411,7 +434,7 @@
       <!-- 2. 설문 vs 실제 3축 나란히 비교 + 요약 (factCheck 있을 때 표시) -->
       <div id="fact-check-section" class="hidden space-y-6">
         <!-- Before & After 변화 추적 배너 (동일 유저 이전 스냅샷 존재 시 표시) -->
-        <div id="before-after-banner" class="hidden border-2 border-neutral-900 bg-white p-5 shadow-[4px_4px_0px_#dc2626] space-y-3">
+        <div id="before-after-banner" data-rstep="1" class="hidden border-2 border-neutral-900 bg-white p-5 shadow-[4px_4px_0px_#dc2626] space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-2.5">
             <span class="font-mono text-xs font-black text-red-600">BEFORE &amp; AFTER · 이전 기록 대비 변화</span>
             <span id="ba-period-compare" class="font-mono text-[11px] font-bold text-neutral-600"></span>
@@ -419,14 +442,32 @@
           <div id="ba-badges-row" class="flex flex-wrap gap-2"></div>
           <p id="ba-summary-text" class="text-xs leading-relaxed text-neutral-700"></p>
         </div>
+        <!-- 상단 핵심 요약 (INSIGHT SUMMARY) -->
+        <div data-rstep="1" class="border-2 border-neutral-900 bg-white p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
+            <span class="font-mono text-xs font-bold text-red-600">INSIGHT SUMMARY · 핵심 요약</span>
+            <span id="insight-source-label" class="font-mono text-xs font-bold text-neutral-500"></span>
+          </div>
+          <div id="insight-summary-body" class="mt-4 space-y-3 text-sm leading-relaxed text-neutral-800"></div>
+        </div>
+
+        <!-- 내 취향을 보여주는 세 가지 기록 (직접 찾아본 취향 vs 실제로 많이 본 취향 + 반복 시청) -->
+        <div data-rstep="1" class="border-2 border-neutral-900 bg-white p-5 sm:p-6 space-y-4 min-w-0">
+          <div class="border-b border-neutral-200 pb-3">
+            <span class="font-mono text-xs font-bold text-red-600">THREE SIGNALS · 검색 vs 시청 vs 반복 시청</span>
+            <h4 class="mt-1 text-base font-black">내 취향을 보여주는 세 가지 기록</h4>
+          </div>
+          <div id="three-signals-body" class="space-y-4 text-xs"></div>
+        </div>
+
         <!-- 데이터 기반 '그래서 나는 어떤 사람인가' 인물 프로파일 -->
-        <div id="who-you-are-card" class="border-2 border-neutral-900 bg-neutral-50 p-6 shadow-[4px_4px_0px_#111111]">
+        <div id="who-you-are-card" data-rstep="3" class="border-2 border-neutral-900 bg-neutral-50 p-6 shadow-[4px_4px_0px_#111111]">
           <span class="font-mono text-xs font-black text-red-600">WHO YOU REALLY ARE · 데이터가 말해주는 진짜 나</span>
           <h3 id="portrait-def-title" class="mt-2 text-xl font-black text-neutral-950 sm:text-2xl"></h3>
           <p id="portrait-role-desc" class="mt-3 border-l-4 border-neutral-900 pl-4 text-sm font-medium leading-relaxed text-neutral-800"></p>
           <div id="portrait-clues" class="mt-4 grid gap-3 md:grid-cols-3"></div>
         </div>
-        <div class="border-2 border-neutral-900 bg-white p-5 sm:p-6">
+        <div data-rstep="3" class="border-2 border-neutral-900 bg-white p-5 sm:p-6">
           <div class="border-b border-neutral-200 pb-3">
             <span class="font-mono text-xs font-bold text-red-600">SURVEY VS ACTUAL · 설문과 실제 습관 비교</span>
             <h4 class="mt-1 text-base font-black">내가 생각한 나(설문) vs 실제 유튜브 흔적(팩트)</h4>
@@ -434,27 +475,12 @@
           <div id="survey-vs-actual-grid" class="mt-5 grid gap-5 md:grid-cols-3"></div>
         </div>
 
-        <div class="border-2 border-neutral-900 bg-white p-5 sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-3">
-            <span class="font-mono text-xs font-bold text-red-600">INSIGHT SUMMARY · 그래서 이게 무슨 뜻인가요?</span>
-            <span id="insight-source-label" class="font-mono text-xs font-bold text-neutral-500"></span>
-          </div>
-          <div id="insight-summary-body" class="mt-4 space-y-3 text-sm leading-relaxed text-neutral-800"></div>
-        </div>
-
-        <!-- 3-Column Highlights -->
-        <div class="grid gap-4 md:grid-cols-3">
+        <!-- 2-Column Highlights (채널 TOP 5 + 관심사 TOP 분야) -->
+        <div data-rstep="2" class="grid gap-4 md:grid-cols-2">
           <div class="border-2 border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-red-600">TOP CHANNELS</span>
             <h4 id="top-channels-title" class="mt-1 text-base font-black">최애 롱폼 채널 TOP 5</h4>
             <ul id="top-channels-list" class="mt-3 space-y-2 text-sm"></ul>
-          </div>
-          <div class="border-2 border-neutral-900 bg-white p-5 space-y-3 min-w-0">
-            <div>
-              <span class="font-mono text-[11px] font-bold text-red-600">THREE SIGNALS</span>
-              <h4 class="mt-1 text-base font-black">내 취향을 보여주는 세 가지 기록</h4>
-            </div>
-            <div id="three-signals-body" class="space-y-3 text-xs"></div>
           </div>
           <div class="border-2 border-neutral-900 bg-white p-5">
             <span class="font-mono text-[11px] font-bold text-neutral-500">TOP INTERESTS</span>
@@ -464,7 +490,7 @@
         </div>
 
         <!-- Ideal vs Real Breakdown -->
-        <div id="ideal-vs-real-card" class="hidden border-2 border-neutral-900 bg-white p-6">
+        <div id="ideal-vs-real-card" data-rstep="2" class="hidden border-2 border-neutral-900 bg-white p-6">
           <div class="flex flex-col justify-between gap-3 border-b border-neutral-200 pb-4 sm:flex-row sm:items-center">
             <div>
               <h4 class="text-base font-black">분야별 구독(이상) vs 실제 시청(현실)</h4>
@@ -481,7 +507,7 @@
         </div>
 
         <!-- Takeout 반영 전(라이트 모드) 잠금 안내 카드 -->
-        <div id="takeout-unlock-card" class="hidden border-2 border-dashed border-neutral-900 bg-neutral-50 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div id="takeout-unlock-card" data-rstep="2" class="hidden border-2 border-dashed border-neutral-900 bg-neutral-50 p-5 flex flex-wrap items-center justify-between gap-4">
           <div>
             <span class="font-mono text-[11px] font-black text-red-600">DEEP MODE LOCKED · Takeout 추가 시 잠금 해제</span>
             <h4 class="mt-1 text-base font-black">심야 시청 · 쇼츠 연속 루프 · 24시간 리듬 · 검색어 분석</h4>
@@ -493,7 +519,7 @@
         </div>
 
         <!-- Takeout 반영 후(Deep Mode) 전용 섹션 -->
-        <div id="takeout-only-section" class="hidden space-y-6">
+        <div id="takeout-only-section" data-rstep="2" class="hidden space-y-6">
         <div class="grid gap-4 sm:grid-cols-4">
           <div class="border border-neutral-900 bg-white p-4">
             <span class="font-mono text-[11px] font-bold text-neutral-500">NIGHT WATCH</span>
@@ -579,7 +605,7 @@
 
       <!-- 3. 3축 스펙트럼 + 습관 스토리 + 궁합 비교 -->
       <div class="grid gap-6 lg:grid-cols-12">
-        <div class="border-2 border-neutral-900 bg-white p-6 lg:col-span-7 space-y-6">
+        <div data-rstep="3" class="border-2 border-neutral-900 bg-white p-6 lg:col-span-12 space-y-6">
           <div class="border-b border-neutral-200 pb-3">
             <span class="font-mono text-xs font-bold text-red-600">3-AXIS SPECTRUM</span>
             <h3 class="mt-1 text-lg font-black">유튜브 성향 3축 지표</h3>
@@ -594,7 +620,7 @@
           </div>
         </div>
 
-        <div class="space-y-6 lg:col-span-5">
+        <div data-rstep="4" class="grid gap-6 md:grid-cols-2 lg:col-span-12">
           <!-- Best / Worst Match -->
           <div class="border-2 border-neutral-900 bg-white p-6 space-y-4">
             <span class="font-mono text-xs font-bold text-red-600">CHEMISTRY · 유형 궁합</span>
@@ -626,8 +652,19 @@
         </div>
       </div>
 
+      <!-- 하단 페이지 이동 바 -->
+      <div class="flex items-center justify-between gap-3 border-t-2 border-neutral-900 pt-5">
+        <button id="btn-rstep-prev" type="button" class="border-2 border-neutral-900 bg-white px-5 py-3 font-mono text-xs font-black text-neutral-900 hover:bg-neutral-100 transition">
+          ← 이전 페이지
+        </button>
+        <span id="rstep-page-indicator" class="font-mono text-xs font-bold text-neutral-600">01 / 04</span>
+        <button id="btn-rstep-next" type="button" class="border-2 border-neutral-900 bg-neutral-900 px-5 py-3 font-mono text-xs font-black text-white shadow-[3px_3px_0px_#dc2626] hover:bg-neutral-800 transition">
+          다음 페이지 →
+        </button>
+      </div>
+
       <!-- 재방문 유도 배너 -->
-      <div class="border border-neutral-900 bg-neutral-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+      <div data-rstep="4" class="border border-neutral-900 bg-neutral-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <p class="text-xs font-bold text-neutral-800">
           💡 구글 테이크아웃에서 <span class="text-red-600">&lsquo;2개월마다 자동 내보내기&rsquo;</span>를 설정해 두면 다음 변화도 10초 만에 비교할 수 있어요.
         </p>
@@ -835,9 +872,19 @@
       const driftPct = fc.rhythm?.driftPct;
       const topSearch = fc.rhythm?.topSearches?.[0]?.[0];
 
-      // 1. 한 줄 정의
+      const hasKnownDepth = scores.depth !== null && scores.depth !== undefined;
+
+      // 1. 한 줄 정의 (형식 판별 부족 시 쇼츠/롱폼 단정 금지)
       let defTitle = "";
-      if (scores.depth >= 60 && scores.intent >= 50) {
+      if (!hasKnownDepth) {
+        if (nightPct >= 25) {
+          defTitle = `밤이 깊을수록 ${mainTopic}${subTopic ? "·" + subTopic : ""} 콘텐츠로 하루를 마무리하는 심야 시청자`;
+        } else if (scores.intent >= 55) {
+          defTitle = `${mainTopic}${subTopic ? "·" + subTopic : ""} 분야를 직접 찾아보는 능동형 탐색가`;
+        } else {
+          defTitle = `${mainTopic}${subTopic ? "·" + subTopic : ""} 흐름을 즐기며 취향을 채우는 알고리즘 시청자`;
+        }
+      } else if (scores.depth >= 60 && scores.intent >= 50) {
         defTitle = `${mainTopic} 분야를 직접 찾아 깊게 파고드는, 흔들림 없는 롱폼 탐구자`;
       } else if (scores.depth >= 60 && scores.intent < 50) {
         defTitle = `${mainTopic} 이야기를 친구처럼 틀어놓고 오래 머무는 사색형 시청자`;
@@ -849,12 +896,12 @@
 
       // 2. 유튜브의 의미 (도구적 역할)
       let roleDesc = "";
-      if (scores.depth >= 65 && scores.intent >= 55) {
+      if (hasKnownDepth && scores.depth >= 65 && scores.intent >= 55) {
         roleDesc = `당신에게 유튜브는 단순한 시간 때우기용 앱이 아니라, 궁금한 걸 직접 검색하고 긴 호흡으로 소화하는 '개인 서재 겸 강의실'에 가깝습니다.`;
-      } else if (scores.depth >= 65) {
+      } else if (hasKnownDepth && scores.depth >= 65) {
         roleDesc = `당신에게 유튜브는 조용한 시간을 채워주는 '편안한 백색소음 라디오'이자, 익숙한 목소리에 기대어 쉬는 공간입니다.`;
       } else if (scores.intent >= 55) {
-        roleDesc = `당신에게 유튜브는 긴 설명을 기다리기보다 핵심만 빠르게 뽑아 쓰는 '초고속 정보 자판기' 역할을 하고 있어요.`;
+        roleDesc = `당신에게 유튜브는 궁금한 주제와 영상을 직접 찾아 해결하는 '개인 탐색 도구' 역할을 하고 있어요.`;
       } else {
         roleDesc = `당신에게 유튜브는 머리를 비우고 알고리즘이 건네주는 재미를 받아먹는 '가장 솔직한 휴식 도피처'입니다.`;
       }
@@ -1008,7 +1055,7 @@
         }
         const topRealTopic = getDominantConcreteTopic(fc) || fc.highlights?.topInterests?.[0]?.name;
         const nightPrefix = (fc.rhythm?.nightPct || 0) >= 30 ? "새벽 " : "";
-        const loopSuffix = (fc.rhythm?.repeatedShortPct || 0) >= 35 ? "쇼츠 순찰대" : base.role;
+        const loopSuffix = (fc.formatCounts?.hasStrictFormat && (fc.rhythm?.repeatedShortPct || 0) >= 35) ? "쇼츠 순찰대" : base.role;
         actualRole = topRealTopic
           ? `${nightPrefix}${topRealTopic} ${loopSuffix}`
           : `${nightPrefix}${base.role}`;
@@ -1972,7 +2019,7 @@
       const shortsRatio = hasStrictFormat
         ? (confirmedShortsCount / Math.max(1, knownStrict))
         : rapidBurstRatio;
-      const depth = Math.round((1 - shortsRatio) * 100);
+      const depth = hasStrictFormat ? Math.round((1 - shortsRatio) * 100) : null;
 
       const searchRatio = (watchCount + searchCount) > 0 ? Math.min(1, (searchCount / (watchCount + searchCount)) * 2.2) : 0.25;
       const curationRatio = (subCount + watchCount) > 0 ? Math.min(1, subCount / Math.max(1, subCount + watchCount * 0.25)) : 0.3;
@@ -2080,7 +2127,7 @@
 
       const badges = [];
       if (nightPct >= 30) badges.push("🌙 새벽 감성 올빼미");
-      if (repeatedShortPct >= 35) badges.push("⚡ 쇼츠 연쇄 탑승자");
+      if (hasStrictFormat && repeatedShortPct >= 35) badges.push("⚡ 쇼츠 연쇄 탑승자");
 
       const topChName = overallTopEntry?.[0] || "기록 부족";
       const topChCount = overallTopEntry?.[1] || 0;
@@ -2108,12 +2155,24 @@
         .slice(0, 4);
       const topRewatchedFirst = topRewatchedArr[0] || null;
 
+      const totalAllWatchTopics = Math.max(1, Object.values(consTopics).reduce((a, b) => a + b, 0));
+      const overallWatchInterests = Object.entries(consTopics)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([name, c]) => ({ name, count: c, pct: Math.round((c / totalAllWatchTopics) * 100) }));
+      const concreteWatchInterest = overallWatchInterests.find((x) => x.name !== "일상·기타") || overallWatchInterests[0] || null;
+
       const threeSignals = {
+        watchCount,
+        searchCount,
         topChannelAll: overallTopEntry
           ? { available: true, name: topChName, count: topChCount, category: topChCategory }
           : { available: false, name: "", count: 0, category: "카테고리 미확인" },
+        overallWatchInterests,
         searchInterest: {
           available: topSearchList.length > 0,
+          totalSearchCount: searchCount,
+          sampleSize: topSearchList.length,
           groups: searchGroups,
           ungrouped: searchUngrouped,
           rawTop: topSearchList
@@ -2130,36 +2189,40 @@
           : { available: false, videoId: "", title: "", channelName: "", url: "", count: 0 }
       };
 
-      // 세 항목에서 실제로 확인되는 특징을 1~2문장으로 압축 요약 (부족한 항목 생략, 추측 금지)
-      const chPart = threeSignals.topChannelAll.available
-        ? `전체 시청 1위는 '${threeSignals.topChannelAll.name}'${threeSignals.topChannelAll.category !== "카테고리 미확인" ? `(${threeSignals.topChannelAll.category})` : ""} ${threeSignals.topChannelAll.count}회`
-        : "";
-      let srPart = "";
-      if (threeSignals.searchInterest.available) {
-        const concreteTopics = threeSignals.searchInterest.groups.map((g) => g.topic);
-        const diffTopics = threeSignals.topChannelAll.category !== "카테고리 미확인"
-          ? concreteTopics.filter((t) => t !== threeSignals.topChannelAll.category)
-          : [];
-        if (diffTopics.length > 0) {
-          const sampleKw = threeSignals.searchInterest.groups.find((g) => g.topic === diffTopics[0])?.items[0];
-          srPart = `검색에서는 '${diffTopics[0]}'(${sampleKw ? `${sampleKw.kw} ${sampleKw.cnt}회` : "상위 검색어"} 등)를 직접 찾아보는 다른 관심사가 드러납니다`;
-        } else if (concreteTopics.length > 0) {
-          const firstG = threeSignals.searchInterest.groups[0];
-          srPart = `검색에서도 '${firstG.topic}'(${firstG.items.map((x) => `${x.kw} ${x.cnt}회`).slice(0, 2).join("·")}) 키워드를 직접 찾았습니다`;
-        } else if (threeSignals.searchInterest.ungrouped.length > 0) {
-          const firstU = threeSignals.searchInterest.ungrouped[0];
-          srPart = `검색에서는 '${firstU.kw}'(${firstU.cnt}회) 등을 직접 찾아보았습니다`;
-        }
-      }
+      // INSIGHT SUMMARY 첫 결론(검색 vs 전체 시청 관심사 비교) + 이어지는 반복 시청 1위 문장
       const sigSentences = [];
-      if (chPart && srPart) {
-        const connector = srPart.startsWith("검색에서는 '") && threeSignals.topChannelAll.category !== "카테고리 미확인" ? "인 반면, " : "이며, ";
-        sigSentences.push(`${chPart}${connector}${srPart}.`);
-      } else if (chPart) {
-        sigSentences.push(`${chPart}입니다.`);
-      } else if (srPart) {
-        sigSentences.push(`${srPart}.`);
+      const watchTopName = concreteWatchInterest?.name || null;
+      const watchTopPct = concreteWatchInterest?.pct || 0;
+      const watchSummaryPart = watchTopName
+        ? `전체 시청(총 ${watchCount.toLocaleString()}건)에서는 '${watchTopName}'(${watchTopPct}%) 비중이 가장 높고`
+        : (threeSignals.topChannelAll.available ? `전체 시청(총 ${watchCount.toLocaleString()}건) 1위 채널은 '${threeSignals.topChannelAll.name}'(${threeSignals.topChannelAll.count}회)이며` : "");
+
+      if (threeSignals.searchInterest.available) {
+        const concreteSearchTopics = threeSignals.searchInterest.groups.map((g) => g.topic);
+        const searchBasis = `상위 검색어 ${threeSignals.searchInterest.sampleSize}개 기준`;
+        if (concreteSearchTopics.length > 0) {
+          const sTopic = concreteSearchTopics[0];
+          const sGroup = threeSignals.searchInterest.groups[0];
+          const kwSample = sGroup.items.slice(0, 2).map((x) => `${x.kw} ${x.cnt}회`).join("·");
+          if (watchTopName && sTopic !== watchTopName) {
+            sigSentences.push(`${watchSummaryPart.replace(/높고$/, "높은 반면,").replace(/고$/, "는 반면,")} 직접 검색(${searchBasis})에서는 '${sTopic}'(${kwSample})를 찾아보는 차이가 나타납니다.`);
+          } else if (watchTopName && sTopic === watchTopName) {
+            sigSentences.push(`${watchSummaryPart.replace(/높고$/, "높으며,").replace(/고$/, "며,")} 직접 검색(${searchBasis})에서도 같은 '${sTopic}'(${kwSample}) 주제를 찾아보고 있습니다.`);
+          } else {
+            sigSentences.push(`직접 검색(${searchBasis})에서는 '${sTopic}'(${kwSample}) 키워드가 확인됩니다.`);
+          }
+        } else {
+          const rawSample = threeSignals.searchInterest.ungrouped.slice(0, 2).map((x) => `'${x.kw}'(${x.cnt}회)`).join("·");
+          if (watchSummaryPart) {
+            sigSentences.push(`${watchSummaryPart}, 직접 검색(${searchBasis})에서는 ${rawSample} 등이 확인됩니다.`);
+          } else {
+            sigSentences.push(`직접 검색(${searchBasis})에서는 ${rawSample} 등이 확인됩니다.`);
+          }
+        }
+      } else if (watchSummaryPart) {
+        sigSentences.push(`${watchSummaryPart.replace(/(고|며)$/, "")}입니다.`);
       }
+
       if (threeSignals.topRewatchedVideo.available) {
         const rwCh = threeSignals.topRewatchedVideo.channelName ? `(${threeSignals.topRewatchedVideo.channelName})` : "";
         sigSentences.push(`가장 많이 다시 본 영상은 '${threeSignals.topRewatchedVideo.title}'${rwCh}로 총 ${threeSignals.topRewatchedVideo.count}회 시청했습니다.`);
@@ -2296,22 +2359,24 @@
         );
         const nightHours = [0, 1, 2, 2, 1, 3, 23, 1, 2, 0];
         [
-          ["침착맨", "[레전드] 침착맨 삼국지 1분 요약 #shorts", "https://youtube.com/shorts/a1"],
-          ["침착맨", "오늘자 미쳤ㅋㅋㅋ 레전드 썰 #shorts", "https://youtube.com/shorts/a2"],
-          ["침착맨", "침착맨 먹방 레전드?! #shorts", "https://youtube.com/shorts/a3"],
-          ["숏폼먹방", "[속보] 편의점 신상 디저트 실화냐 #shorts", "https://youtube.com/shorts/a4"],
-          ["침착맨", "침착맨 레전드 클립 #shorts", "https://youtube.com/shorts/a1"],
-          ["침착맨", "결말 포함 게임 1분 요약 #shorts", "https://youtube.com/shorts/a5"],
-          ["피식대학", "역대급 인터뷰 소름 #shorts", "https://youtube.com/shorts/a6"],
-          ["침착맨", "침착맨 야식 토크 #shorts", "https://youtube.com/shorts/a7"],
-          ["침착맨", "침착맨 30분 하이라이트", "https://youtube.com/watch?v=b1"],
-          ["침착맨", "침착맨 30분 하이라이트", "https://youtube.com/watch?v=b1"]
+          ["침착맨", "[레전드] 침착맨 삼국지 1분 요약 #shorts", "https://youtube.com/shorts/SAMPLE_S001"],
+          ["침착맨", "오늘자 미쳤ㅋㅋㅋ 레전드 썰 #shorts", "https://youtube.com/shorts/SAMPLE_S002"],
+          ["침착맨", "침착맨 먹방 레전드?! #shorts", "https://youtube.com/shorts/SAMPLE_S003"],
+          ["숏폼먹방", "[속보] 편의점 신상 디저트 실화냐 #shorts", "https://youtube.com/shorts/SAMPLE_S004"],
+          ["침착맨", "침착맨 레전드 클립 #shorts", "https://youtube.com/shorts/SAMPLE_S001"],
+          ["침착맨", "결말 포함 게임 1분 요약 #shorts", "https://youtube.com/shorts/SAMPLE_S005"],
+          ["피식대학", "역대급 인터뷰 소름 #shorts", "https://youtube.com/shorts/SAMPLE_S006"],
+          ["침착맨", "침착맨 야식 토크 #shorts", "https://youtube.com/shorts/SAMPLE_S007"],
+          ["침착맨", "침착맨 30분 하이라이트", "https://youtube.com/watch?v=SAMPLE_W001"],
+          ["침착맨", "침착맨 30분 하이라이트", "https://youtube.com/watch?v=SAMPLE_W001"]
         ].forEach(([ch, title, url], i) => {
           const d = new Date(now - (i * 25 + 60) * 60000);
           d.setHours(nightHours[i % nightHours.length]);
           events.push({ action_type: "view", channel_name: ch, title, title_url: url, event_time: d.toISOString() });
         });
-        events.push({ action_type: "search", title: "침착맨", event_time: new Date(now - 3600000).toISOString() });
+        ["파이썬 코딩", "파이썬 코딩", "파이썬 코딩", "미국주식 etf", "미국주식 etf", "침착맨"].forEach((q, idx) => {
+          events.push({ action_type: "search", title: q, event_time: new Date(now - (idx + 1) * 3600000).toISOString() });
+        });
       } else if (type === "deep_craftsman") {
         ["안될과학", "조코딩", "MIT OpenCourseWare"].forEach((ch) => events.push({ action_type: "subscription", channel_name: ch, title: ch }));
         [
@@ -2558,6 +2623,7 @@
     let qIndex = 0;
     let surveyAnswers = {};
     let surveyScores = { concentration: 65, depth: 35, intent: 60 };
+    let surveyCompleted = false;
     let factCheck = null;
 
     function showToast(msg) {
@@ -2654,55 +2720,172 @@
         }
       }
       surveyScores = computeSurveyScores(surveyQuestions, surveyAnswers);
+      surveyCompleted = true;
       renderResult();
       switchPage("result");
     }
 
-    // --- 5.1 Result View Renderer ---
-    function renderResult() {
-      const activeScores = factCheck ? factCheck.scores : surveyScores;
-      const persona = getPersonaByScores(activeScores);
-      const best = PERSONA_CATALOG[persona.bestMatch.code];
-      const worst = PERSONA_CATALOG[persona.worstMatch.code];
+    function resolveDisplayIdentity() {
+      if (!factCheck) {
+        return {
+          status: "survey_only",
+          sourceTag: "설문 기반",
+          isPending: false,
+          persona: getPersonaByScores(surveyScores),
+          scores: surveyScores
+        };
+      }
+      if (factCheck.formatCounts?.hasStrictFormat && factCheck.scores.depth !== null) {
+        return {
+          status: "actual_strict",
+          sourceTag: "실제 기록 기반",
+          isPending: false,
+          persona: getPersonaByScores(factCheck.scores),
+          scores: factCheck.scores
+        };
+      }
+      if (surveyCompleted) {
+        return {
+          status: "survey_fallback",
+          sourceTag: "설문 기반",
+          isPending: false,
+          persona: getPersonaByScores(surveyScores),
+          scores: surveyScores
+        };
+      }
+      return {
+        status: "pending",
+        sourceTag: "유형 판정 보류",
+        isPending: true,
+        persona: null,
+        scores: {
+          concentration: factCheck.scores.concentration,
+          depth: null,
+          intent: factCheck.scores.intent
+        }
+      };
+    }
 
-      document.getElementById("res-type-badge").textContent = `TYPE : ${persona.code}`;
-      document.getElementById("res-mode-badge").textContent = !factCheck
-        ? "12문항 성향 테스트 결과"
-        : factCheck.isTakeoutDeep
-        ? "Takeout 정밀 진단 (Deep Mode)"
-        : "Google 로그인 라이트 진단";
+    // --- 5.1 Result View Renderer ---
+
+    let currentResultStep = 1;
+    let takeoutPanelExpanded = false;
+
+    function applyResultStep(step) {
+      const hasData = Boolean(factCheck);
+      const minStep = hasData ? 1 : 3;
+      currentResultStep = Math.max(minStep, Math.min(4, step));
+
+      // Data-only tabs (1, 2) disabled when !factCheck
+      document.querySelectorAll(".rstep-btn").forEach((btn) => {
+        const s = Number(btn.getAttribute("data-step-btn"));
+        const isDisabled = !hasData && s < 3;
+        const isActive = s === currentResultStep;
+        btn.disabled = isDisabled;
+        btn.classList.toggle("opacity-40", isDisabled);
+        btn.classList.toggle("cursor-not-allowed", isDisabled);
+        btn.classList.toggle("bg-neutral-900", isActive);
+        btn.classList.toggle("text-white", isActive);
+        btn.classList.toggle("shadow-[3px_3px_0px_#dc2626]", isActive);
+        btn.classList.toggle("bg-white", !isActive);
+        btn.classList.toggle("text-neutral-900", !isActive);
+      });
+
+      // Toggle [data-rstep] blocks cleanly without overriding .hidden
+      document.querySelectorAll("#view-result [data-rstep]").forEach((el) => {
+        const s = Number(el.getAttribute("data-rstep"));
+        el.style.display = s === currentResultStep ? "" : "none";
+      });
+
+      // Collapse #takeout-panel once factCheck is loaded (unless user clicked toggle)
+      const tp = $id("takeout-panel");
+      const tpToggle = $id("btn-toggle-takeout-panel");
+      if (hasData) {
+        if (tpToggle) tpToggle.classList.remove("hidden");
+        if (tp) tp.style.display = takeoutPanelExpanded ? "" : "none";
+      } else {
+        if (tpToggle) tpToggle.classList.add("hidden");
+        if (tp) tp.style.display = "";
+      }
+
+      const prevBtn = $id("btn-rstep-prev");
+      const nextBtn = $id("btn-rstep-next");
+      if (prevBtn) {
+        prevBtn.disabled = currentResultStep <= minStep;
+        prevBtn.classList.toggle("opacity-40", currentResultStep <= minStep);
+      }
+      if (nextBtn) {
+        nextBtn.disabled = currentResultStep >= 4;
+        nextBtn.classList.toggle("opacity-40", currentResultStep >= 4);
+      }
+      setText("rstep-page-indicator", `0${currentResultStep} / 04`);
+    }
+
+    function renderResult() {
+      const idInfo = resolveDisplayIdentity();
+      const activeScores = idInfo.scores;
+      const persona = idInfo.persona;
+      const img = document.getElementById("res-char-img");
+      const emoji = document.getElementById("res-char-emoji");
+      const stickerEl = document.getElementById("res-taste-sticker");
+
       document.getElementById("res-rhythm-badges").innerHTML = (factCheck?.rhythm.badges || [])
         .map((b) => `<span class="border border-neutral-600 px-2.5 py-1 font-bold text-neutral-200">${b}</span>`).join("");
 
-      const img = document.getElementById("res-char-img");
-      const emoji = document.getElementById("res-char-emoji");
-      img.classList.remove("hidden");
-      emoji.classList.add("hidden");
-      emoji.textContent = persona.emoji;
-      img.src = `${CHAR_IMG_BASE}${persona.code}.jpg`;
-      img.onerror = () => { img.classList.add("hidden"); emoji.classList.remove("hidden"); };
-
-      const pCustom = getPersonalizedPersona(persona, factCheck);
-      document.getElementById("res-persona-name").textContent = pCustom.displayName;
       const tC = formatAxisTendency("concentration", activeScores.concentration);
-      const tD = formatAxisTendency("depth", activeScores.depth);
       const tI = formatAxisTendency("intent", activeScores.intent);
-      document.getElementById("res-headline").textContent = `${persona.emoji} ${persona.code} · ${tC.sideLabel} ${tC.pct}% · ${tD.sideLabel} ${tD.pct}% · ${tI.sideLabel} ${tI.pct}%`;
-      const stickerEl = document.getElementById("res-taste-sticker");
-      if (pCustom.tasteEmoji) {
-        stickerEl.textContent = pCustom.tasteEmoji;
-        stickerEl.classList.remove("hidden");
-      } else {
+
+      let pCustom = null;
+      if (idInfo.isPending) {
+        document.getElementById("res-type-badge").textContent = "TYPE : 판정 보류";
+        document.getElementById("res-mode-badge").textContent = "유형 판정 보류 · 형식 판별 부족";
+        img.classList.add("hidden");
+        emoji.classList.remove("hidden");
+        emoji.textContent = "❓";
         stickerEl.classList.add("hidden");
+        document.getElementById("res-persona-name").textContent = "유형 판정 보류";
+        document.getElementById("res-headline").textContent = `취향 편식도 ${tC.sideLabel} ${tC.pct}% · 시청 호흡 판별 부족 · 시청 주도권 ${tI.sideLabel} ${tI.pct}%`;
+        document.getElementById("res-job-badges").innerHTML = `
+          <span class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-neutral-300">판정 상태: <strong class="text-white">형식 판별 부족 · 설문 미완료</strong></span>
+        `;
+        document.getElementById("res-oneliner").textContent = "Takeout 기록에 영상 길이·형식 정보가 없어 시청 호흡과 캐릭터 유형 판정을 보류했어요. 아래 전체 시청 통계는 정상 확인할 수 있습니다.";
+        document.getElementById("res-tags").textContent = "#유형판정보류 · #전체시청기준";
+      } else {
+        document.getElementById("res-type-badge").textContent = `TYPE : ${persona.code}`;
+        document.getElementById("res-mode-badge").textContent = idInfo.status === "survey_only"
+          ? "12문항 성향 테스트 결과 (설문 기반)"
+          : idInfo.status === "survey_fallback"
+          ? `Takeout 분석 · 유형은 ${idInfo.sourceTag}`
+          : factCheck.isTakeoutDeep
+          ? "Takeout 정밀 진단 (실제 기록 기반)"
+          : "Google 로그인 진단 (실제 기록 기반)";
+
+        img.classList.remove("hidden");
+        emoji.classList.add("hidden");
+        emoji.textContent = persona.emoji;
+        img.src = `${CHAR_IMG_BASE}${persona.code}.jpg`;
+        img.onerror = () => { img.classList.add("hidden"); emoji.classList.remove("hidden"); };
+
+        pCustom = getPersonalizedPersona(persona, idInfo.status === "survey_fallback" ? null : factCheck);
+        document.getElementById("res-persona-name").textContent = pCustom.displayName;
+        const tD = formatAxisTendency("depth", activeScores.depth);
+        document.getElementById("res-headline").textContent = `${persona.emoji} ${persona.code} (${idInfo.sourceTag}) · ${tC.sideLabel} ${tC.pct}% · ${tD.sideLabel} ${tD.pct}% · ${tI.sideLabel} ${tI.pct}%`;
+        if (pCustom.tasteEmoji) {
+          stickerEl.textContent = pCustom.tasteEmoji;
+          stickerEl.classList.remove("hidden");
+        } else {
+          stickerEl.classList.add("hidden");
+        }
+        const jobInfo = computeJobIdentity(persona, idInfo.status === "survey_fallback" ? null : factCheck);
+        document.getElementById("res-job-badges").innerHTML = `
+          <span class="border border-neutral-600 bg-neutral-900 px-2.5 py-1 font-bold text-white">${idInfo.sourceTag}</span>
+          ${pCustom.tasteBadge ? `<span class="border border-amber-400/70 bg-amber-500/15 px-2.5 py-1 font-bold text-amber-300">${pCustom.tasteBadge}</span>` : ""}
+          <span class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-neutral-300">이력서(겉): <strong class="text-white">${jobInfo.resumeDept}</strong></span>
+          <span class="border border-red-500/70 bg-red-600/15 px-2.5 py-1 text-red-300">실제 발령: <strong class="text-white">${jobInfo.actualRole}</strong></span>
+        `;
+        document.getElementById("res-oneliner").textContent = pCustom.customOneLiner;
+        document.getElementById("res-tags").textContent = pCustom.customTags.join(" · ");
       }
-      const jobInfo = computeJobIdentity(persona, factCheck);
-      document.getElementById("res-job-badges").innerHTML = `
-        ${pCustom.tasteBadge ? `<span class="border border-amber-400/70 bg-amber-500/15 px-2.5 py-1 font-bold text-amber-300">${pCustom.tasteBadge}</span>` : ""}
-        <span class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-neutral-300">이력서(겉): <strong class="text-white">${jobInfo.resumeDept}</strong></span>
-        <span class="border border-red-500/70 bg-red-600/15 px-2.5 py-1 text-red-300">실제 발령: <strong class="text-white">${jobInfo.actualRole}</strong></span>
-      `;
-      document.getElementById("res-oneliner").textContent = pCustom.customOneLiner;
-      document.getElementById("res-tags").textContent = pCustom.customTags.join(" · ");
 
       // Twist banner (풍부한 반전 해석 코멘트 포함)
       const twistEl = document.getElementById("res-twist-banner");
@@ -2726,10 +2909,10 @@
           : "내가 보고 싶은 걸 직접 골라 본다고 생각하지만, 실제로는 검색보다 홈 피드·추천 알고리즘을 타고 이동한 비중이 훨씬 커요. 알고리즘이 내 취향을 워낙 잘 맞춰줘서 '내가 고른 것 같은 착각'이 들 정도입니다.";
       };
 
-      if (factCheck) {
+      if (factCheck && surveyCompleted) {
         const names = { concentration: "취향 편식도", depth: "시청 호흡", intent: "시청 주도권" };
         let topK = "concentration", maxD = -1;
-        (factCheck.formatCounts?.hasStrictFormat ? ["concentration", "depth", "intent"] : ["concentration", "intent"]).forEach((k) => {
+        ((factCheck.formatCounts?.hasStrictFormat && factCheck.scores.depth !== null) ? ["concentration", "depth", "intent"] : ["concentration", "intent"]).forEach((k) => {
           const d = Math.abs(factCheck.scores[k] - surveyScores[k]);
           if (d > maxD) { maxD = d; topK = k; }
         });
@@ -2761,7 +2944,7 @@
       const fcSec = document.getElementById("fact-check-section");
       if (factCheck) {
         fcSec.classList.remove("hidden");
-        const portrait = buildPersonalPortrait(factCheck, persona, factCheck.scores);
+        const portrait = buildPersonalPortrait(factCheck, persona, { ...factCheck.scores, depth: factCheck.formatCounts?.hasStrictFormat ? factCheck.scores.depth : null });
         if (portrait) {
           document.getElementById("portrait-def-title").textContent = `"${portrait.defTitle}"`;
           document.getElementById("portrait-role-desc").textContent = portrait.roleDesc;
@@ -2773,7 +2956,9 @@
           `).join("");
         }
 
-        document.getElementById("survey-vs-actual-grid").innerHTML = METRIC_META.map((m) => {
+        document.getElementById("survey-vs-actual-grid").innerHTML = !surveyCompleted
+          ? `<div class="md:col-span-3 border border-dashed border-neutral-300 bg-neutral-50 p-4 text-xs text-neutral-700">아직 12문항 설문을 완료하지 않아 설문 vs 실제 비교를 생략했습니다. 상단 '설문 다시 하기'로 설문을 마치면 예상과 실제를 나란히 비교할 수 있어요.</div>`
+          : METRIC_META.map((m) => {
           const exp = Math.round(surveyScores[m.key]);
           const act = Math.round(factCheck.scores[m.key]);
           if (m.key === "depth" && !factCheck.formatCounts?.hasStrictFormat) {
@@ -2829,9 +3014,9 @@
 
         document.getElementById("insight-source-label").textContent = factCheck.sourceLabel;
         document.getElementById("insight-summary-body").innerHTML = `
-          <p><strong class="font-bold text-neutral-950">1. 무엇을 분석했나요?</strong> ${factCheck.summaryTakeaway.whatAnalyzed}</p>
-          <p><strong class="font-bold text-neutral-950">2. 형식 판별 및 시청 리듬은?</strong> 전체 시청 <strong class="text-neutral-950">${(factCheck.formatCounts?.watchCount || 0).toLocaleString()}건</strong> 중 쇼츠 <strong class="text-red-600">${(factCheck.formatCounts?.confirmedShortsCount || 0).toLocaleString()}건</strong> · 일반 영상 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong> · 미확인 <strong class="text-neutral-700">${(factCheck.formatCounts?.unconfirmedCount || 0).toLocaleString()}건</strong> <span class="font-mono text-xs text-neutral-500">(판별률 ${factCheck.formatCounts?.determinationRatePct ?? 0}%)</span> — ${factCheck.summaryTakeaway.soWhat}</p>
-          ${factCheck.highlights.threeSignalsSummary ? `<p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 세 가지 기록 한눈에 보기:</strong> ${escapeHtml(factCheck.highlights.threeSignalsSummary)}</p>` : `<p class="border-t border-neutral-200 pt-3"><strong class="font-bold text-red-600">3. 이렇게 활용해 보세요:</strong> ${factCheck.summaryTakeaway.nextAction}</p>`}
+          ${factCheck.highlights.threeSignalsSummary ? `<p class="border-b border-neutral-200 pb-3 text-neutral-950"><strong class="font-black text-red-600">1. 핵심 결론 (검색 vs 시청 · 반복 시청):</strong> ${escapeHtml(factCheck.highlights.threeSignalsSummary)}</p>` : ""}
+          <p><strong class="font-bold text-neutral-950">${factCheck.highlights.threeSignalsSummary ? "2." : "1."} 무엇을 분석했나요?</strong> ${factCheck.summaryTakeaway.whatAnalyzed}</p>
+          <p><strong class="font-bold text-neutral-950">${factCheck.highlights.threeSignalsSummary ? "3." : "2."} 형식 판별 및 시청 리듬은?</strong> 전체 시청 <strong class="text-neutral-950">${(factCheck.formatCounts?.watchCount || 0).toLocaleString()}건</strong> 중 쇼츠 <strong class="text-red-600">${(factCheck.formatCounts?.confirmedShortsCount || 0).toLocaleString()}건</strong> · 일반 영상 <strong class="text-neutral-950">${(factCheck.formatCounts?.longCount || 0).toLocaleString()}건</strong> · 미확인 <strong class="text-neutral-700">${(factCheck.formatCounts?.unconfirmedCount || 0).toLocaleString()}건</strong> <span class="font-mono text-xs text-neutral-500">(판별률 ${factCheck.formatCounts?.determinationRatePct ?? 0}%)</span> — ${factCheck.summaryTakeaway.soWhat}</p>
         `;
 
         const chScope = factCheck.highlights.channelsScope;
@@ -2866,19 +3051,12 @@
 
         const sig = factCheck.highlights.threeSignals;
         if (sig) {
-          const chHtml = sig.topChannelAll.available
-            ? `<div class="border-b border-neutral-100 pb-2.5">
-                 <p class="font-mono text-[10px] font-bold text-neutral-500">① 가장 많이 본 채널 (전체 시청 기준)</p>
-                 <p class="mt-1 text-sm font-black text-neutral-950 break-words">${escapeHtml(sig.topChannelAll.name)}</p>
-                 <p class="mt-0.5 font-mono text-[11px] text-neutral-700">${sig.topChannelAll.count.toLocaleString()}회 · <span class="${sig.topChannelAll.category === "카테고리 미확인" ? "text-neutral-500" : "font-bold text-red-600"}">${escapeHtml(sig.topChannelAll.category)}</span></p>
-               </div>`
-            : `<div class="border-b border-neutral-100 pb-2.5">
-                 <p class="font-mono text-[10px] font-bold text-neutral-500">① 가장 많이 본 채널 (전체 시청 기준)</p>
-                 <p class="mt-1 text-neutral-500">시청 기록 없음</p>
-               </div>`;
-
-          let searchHtml = `<p class="mt-1 text-neutral-500">검색 기록 없음</p>`;
+          let searchBoxHtml = `<p class="mt-2 text-neutral-500">검색 기록 없음</p>`;
           if (sig.searchInterest.available) {
+            const repTopics = sig.searchInterest.groups.map((g) => g.topic);
+            const repHeader = repTopics.length
+              ? `<p class="mt-1.5 text-sm font-black text-neutral-950 break-words">${repTopics.map(escapeHtml).join(" · ")}</p>`
+              : `<p class="mt-1.5 text-sm font-black text-neutral-700">주제 미분류 (원문 검색어)</p>`;
             const parts = [];
             sig.searchInterest.groups.forEach((g) => {
               const kwLine = g.items.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
@@ -2886,27 +3064,51 @@
             });
             if (sig.searchInterest.ungrouped.length) {
               const uLine = sig.searchInterest.ungrouped.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
-              parts.push(`<div class="leading-relaxed text-neutral-700 break-words">${uLine}</div>`);
+              parts.push(`<div class="leading-relaxed text-neutral-700 break-words"><span class="font-mono text-[10px] font-bold text-neutral-500 mr-1">[원문]</span>${uLine}</div>`);
             }
-            searchHtml = `<div class="mt-1.5 space-y-1.5">${parts.join("")}</div>`;
+            searchBoxHtml = `${repHeader}<div class="mt-2 space-y-1.5">${parts.join("")}</div>`;
           }
 
-          const rewatchHtml = sig.topRewatchedVideo.available
-            ? `<div class="pt-0.5 min-w-0">
-                 <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상</p>
-                 <a href="${escapeHtml(sig.topRewatchedVideo.url)}" target="_blank" rel="noopener noreferrer" class="mt-1 block font-bold text-neutral-950 underline decoration-neutral-300 underline-offset-2 hover:text-red-600 hover:decoration-red-600 break-words line-clamp-2" title="${escapeHtml(sig.topRewatchedVideo.title)}">${escapeHtml(sig.topRewatchedVideo.title)}</a>
-                 <p class="mt-0.5 font-mono text-[11px] text-neutral-600 break-words">${sig.topRewatchedVideo.channelName ? `${escapeHtml(sig.topRewatchedVideo.channelName)} · ` : ""}<strong class="text-red-600">총 ${sig.topRewatchedVideo.count}회 시청</strong></p>
+          const watchInterestsHtml = (sig.overallWatchInterests || []).length
+            ? `<div class="mt-1.5 flex flex-wrap gap-1.5">${sig.overallWatchInterests.slice(0, 3).map((w, idx) => `<span class="border border-neutral-900 px-2 py-0.5 font-mono text-[11px] font-bold ${idx === 0 ? "bg-neutral-900 text-white" : "bg-white text-neutral-800"}">${escapeHtml(w.name)} ${w.pct}%</span>`).join("")}</div>`
+            : `<p class="mt-1.5 text-neutral-500">시청 관심사 집계 없음</p>`;
+
+          const watchChannelHtml = sig.topChannelAll.available
+            ? `<div class="mt-3 border-t border-neutral-200 pt-2.5">
+                 <span class="font-mono text-[10px] font-bold text-neutral-500">가장 많이 본 채널 (전체 시청 기준 1위)</span>
+                 <p class="mt-0.5 text-sm font-black text-neutral-950 break-words">${escapeHtml(sig.topChannelAll.name)} <span class="font-mono text-xs font-bold text-red-600">${sig.topChannelAll.count.toLocaleString()}회</span></p>
+                 <p class="font-mono text-[11px] ${sig.topChannelAll.category === "카테고리 미확인" ? "text-neutral-500" : "text-neutral-700 font-bold"}">채널 분류: ${escapeHtml(sig.topChannelAll.category)}</p>
                </div>`
-            : `<div class="pt-0.5">
-                 <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상</p>
+            : `<p class="mt-2 text-neutral-500">시청 기록 없음</p>`;
+
+          const rewatchHtml = sig.topRewatchedVideo.available
+            ? `<div class="border border-neutral-900 bg-neutral-50 p-4 min-w-0">
+                 <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상 (영상 ID 기준)</p>
+                 <a href="${escapeHtml(sig.topRewatchedVideo.url)}" target="_blank" rel="noopener noreferrer" class="mt-1 block text-sm font-black text-neutral-950 underline decoration-neutral-300 underline-offset-2 hover:text-red-600 hover:decoration-red-600 break-words line-clamp-2" title="${escapeHtml(sig.topRewatchedVideo.title)}">${escapeHtml(sig.topRewatchedVideo.title)}</a>
+                 <p class="mt-1 font-mono text-[11px] text-neutral-600 break-words">${sig.topRewatchedVideo.channelName ? `${escapeHtml(sig.topRewatchedVideo.channelName)} · ` : ""}<strong class="text-red-600">총 ${sig.topRewatchedVideo.count}회 시청</strong></p>
+               </div>`
+            : `<div class="border border-neutral-200 bg-neutral-50 p-4">
+                 <p class="font-mono text-[10px] font-bold text-neutral-500">③ 가장 많이 다시 본 영상 (영상 ID 기준)</p>
                  <p class="mt-1 text-neutral-500">반복 시청 기록 없음</p>
                </div>`;
 
           setHtml("three-signals-body", `
-            ${chHtml}
-            <div class="border-b border-neutral-100 pb-2.5 min-w-0">
-              <p class="font-mono text-[10px] font-bold text-neutral-500">② 직접 찾아본 관심사 (상위 검색어)</p>
-              ${searchHtml}
+            <div class="grid gap-4 md:grid-cols-2">
+              <div class="border border-neutral-900 bg-neutral-50 p-4 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="font-mono text-[10px] font-bold text-red-600">① 직접 찾아본 취향</span>
+                  <span class="font-mono text-[10px] text-neutral-500">상위 검색어 기준 (총 ${sig.searchCount.toLocaleString()}건)</span>
+                </div>
+                ${searchBoxHtml}
+              </div>
+              <div class="border border-neutral-900 bg-neutral-50 p-4 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="font-mono text-[10px] font-bold text-neutral-900">② 실제로 많이 본 취향</span>
+                  <span class="font-mono text-[10px] text-neutral-500">전체 시청 ${sig.watchCount.toLocaleString()}건 기준</span>
+                </div>
+                ${watchInterestsHtml}
+                ${watchChannelHtml}
+              </div>
             </div>
             ${rewatchHtml}
           `);
@@ -3030,8 +3232,21 @@
         fcSec.classList.add("hidden");
       }
 
-      // 3-Axis Balance Spectrum Bars (양극단 성향 비율 — 점수가 아닌 성향 방향 표시)
+      // 3-Axis Balance Spectrum Bars (형식 판별 부족 & 설문 미완료 시 시청 호흡은 판별 부족 표시)
       document.getElementById("result-axis-bars").innerHTML = METRIC_META.map((m) => {
+        if (activeScores[m.key] === null || activeScores[m.key] === undefined) {
+          return `
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-sm font-black">${m.label}</span>
+                <span class="font-mono text-xs font-black px-2 py-0.5 border border-neutral-400 bg-neutral-100 text-neutral-600">판별 부족</span>
+              </div>
+              <div class="border border-dashed border-neutral-300 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+                영상 형식(쇼츠·일반 영상) 판별 근거가 부족해 실제 시청 호흡 점수를 계산하지 않았어요.
+              </div>
+            </div>
+          `;
+        }
         const t = formatAxisTendency(m.key, activeScores[m.key]);
         const leftPct = 100 - t.val;
         const rightPct = t.val;
@@ -3059,25 +3274,41 @@
         `;
       }).join("");
 
-      document.getElementById("res-habit-story").textContent = pCustom.customReview;
-      document.getElementById("res-tip").textContent = persona.tip;
-      const bestMeta = PERSONA_JOB_META[best.code] || { dept: "", role: best.name };
-      const worstMeta = PERSONA_JOB_META[worst.code] || { dept: "", role: worst.name };
-      document.getElementById("res-best-name").innerHTML = `<span class="text-neutral-600 font-bold text-xs block mb-0.5">${bestMeta.dept}의 ${bestMeta.role}</span>${best.emoji} ${best.name} (${best.code})`;
-      document.getElementById("res-best-reason").textContent = persona.bestMatch.reason;
-      document.getElementById("res-worst-name").innerHTML = `<span class="text-red-600 font-bold text-xs block mb-0.5">${worstMeta.dept}의 ${worstMeta.role}</span>${worst.emoji} ${worst.name} (${worst.code})`;
-      document.getElementById("res-worst-reason").textContent = persona.worstMatch.reason;
+      if (idInfo.isPending) {
+        document.getElementById("res-habit-story").textContent = "Takeout 기록에서 영상 형식을 판별할 수 없어 8유형 기반 성향 해석은 보류했습니다. 12문항 설문을 완료하면 설문 기반 성향 유형과 궁합을 바로 확인할 수 있어요.";
+        document.getElementById("res-tip").textContent = "상단 '설문 다시 하기'로 12문항 성향 테스트를 완료해 보세요.";
+        document.getElementById("res-best-name").textContent = "유형 판정 보류";
+        document.getElementById("res-best-reason").textContent = "설문을 완료하면 BEST MATCH 유형을 확인할 수 있어요.";
+        document.getElementById("res-worst-name").textContent = "유형 판정 보류";
+        document.getElementById("res-worst-reason").textContent = "설문을 완료하면 WORST MATCH 유형을 확인할 수 있어요.";
+      } else {
+        const best = PERSONA_CATALOG[persona.bestMatch.code];
+        const worst = PERSONA_CATALOG[persona.worstMatch.code];
+        document.getElementById("res-habit-story").textContent = pCustom.customReview;
+        document.getElementById("res-tip").textContent = persona.tip;
+        const bestMeta = PERSONA_JOB_META[best.code] || { dept: "", role: best.name };
+        const worstMeta = PERSONA_JOB_META[worst.code] || { dept: "", role: worst.name };
+        document.getElementById("res-best-name").innerHTML = `<span class="text-neutral-600 font-bold text-xs block mb-0.5">${bestMeta.dept}의 ${bestMeta.role}</span>${best.emoji} ${best.name} (${best.code})`;
+        document.getElementById("res-best-reason").textContent = persona.bestMatch.reason;
+        document.getElementById("res-worst-name").innerHTML = `<span class="text-red-600 font-bold text-xs block mb-0.5">${worstMeta.dept}의 ${worstMeta.role}</span>${worst.emoji} ${worst.name} (${worst.code})`;
+        document.getElementById("res-worst-reason").textContent = persona.worstMatch.reason;
+      }
       updateFriendCompare();
       renderMatchComparisonCard();
       renderBeforeAfterBanner();
+      applyResultStep(factCheck ? currentResultStep : Math.max(3, currentResultStep));
     }
 
     function updateFriendCompare() {
-      const activeScores = factCheck ? factCheck.scores : surveyScores;
-      const myP = getPersonaByScores(activeScores);
+      const idInfo = resolveDisplayIdentity();
+      const out = document.getElementById("friend-compare-result");
+      if (idInfo.isPending) {
+        if (out) out.textContent = "유형 판정 보류 상태입니다. 12문항 설문을 완료하면 친구 유형과 궁합을 비교할 수 있어요.";
+        return;
+      }
+      const myP = idInfo.persona;
       const friendCode = document.getElementById("friend-type-select").value;
       const fP = PERSONA_CATALOG[friendCode];
-      const out = document.getElementById("friend-compare-result");
       if (!fP) return;
       const fMeta = PERSONA_JOB_META[fP.code] || { dept: "", role: fP.name };
       const who = `<strong>${fMeta.dept}의 ${fMeta.role}</strong> (${fP.emoji} ${fP.name})`;
@@ -3148,14 +3379,26 @@
 
     // --- 5.2 Horizontal ID Card PNG Exporter ---
     async function downloadIdCardPng() {
-      const activeScores = factCheck ? factCheck.scores : surveyScores;
-      const p = getPersonaByScores(activeScores);
+      const idInfo = resolveDisplayIdentity();
+      const activeScores = idInfo.scores;
+      const p = idInfo.persona || {
+        code: "PENDING",
+        name: "유형 판정 보류",
+        emoji: "❓",
+        oneLiner: "형식 판별 부족으로 유형 판정을 보류하고 전체 시청 통계를 표시합니다.",
+        tags: ["#유형판정보류", "#전체시청기준"],
+        bestMatch: { code: "LDA", reason: "" },
+        worstMatch: { code: "SWP", reason: "" }
+      };
 
       let twist = null;
-      if (factCheck) {
+      if (factCheck && surveyCompleted) {
         const names = { concentration: "취향 편식도", depth: "시청 호흡", intent: "시청 주도권" };
         let topK = "concentration", maxD = -1;
-        ["concentration", "depth", "intent"].forEach((k) => {
+        const cmpAxes = (factCheck.formatCounts?.hasStrictFormat && factCheck.scores.depth !== null)
+          ? ["concentration", "depth", "intent"]
+          : ["concentration", "intent"];
+        cmpAxes.forEach((k) => {
           const d = Math.abs(factCheck.scores[k] - surveyScores[k]);
           if (d > maxD) { maxD = d; topK = k; }
         });
@@ -3170,7 +3413,7 @@
         };
       }
 
-      const charImg = await loadCharacterImage(p.code);
+      const charImg = idInfo.isPending ? null : await loadCharacterImage(p.code);
 
       // 가로형 사원증 / ID 카드 비율 (1280 x 820)
       const W = 1280;
@@ -3243,7 +3486,7 @@
       ctx.lineWidth = 4;
       ctx.strokeRect(leftX, leftY, photoSize, photoSize);
 
-      const pCustom = getPersonalizedPersona(p, factCheck);
+      const pCustom = idInfo.isPending ? { displayName: "유형 판정 보류", customOneLiner: p.oneLiner, customTags: p.tags, customReview: p.oneLiner, tasteBadge: "유형 판정 보류", tasteEmoji: "❓" } : getPersonalizedPersona(p, idInfo.status === "survey_fallback" ? null : factCheck);
       if (pCustom.tasteBadge) {
         ctx.fillStyle = "#DC2626";
         ctx.fillRect(leftX + 10, leftY + photoSize - 44, photoSize - 20, 34);
@@ -3264,7 +3507,7 @@
       ctx.fillRect(leftX + leftW - 110, ly + 10, 94, 36);
       ctx.fillStyle = "#FFFFFF";
       ctx.font = `900 15px ${mono}`;
-      ctx.fillText(factCheck ? "VERIFIED" : "SURVEY", leftX + leftW - 100, ly + 34);
+      ctx.fillText(idInfo.isPending ? "PENDING" : (idInfo.status === "actual_strict" ? "VERIFIED" : "SURVEY"), leftX + leftW - 100, ly + 34);
 
       // 태그 & 궁합 요약 (좌측 하단)
       ly += 82;
@@ -3300,10 +3543,10 @@
 
       ctx.fillStyle = "#DC2626";
       ctx.font = `900 16px ${mono}`;
-      ctx.fillText(twist ? twist.text : "YOUTUBE MEDIA TENDENCY IDENTITY", rightX, ry);
+      ctx.fillText(twist ? twist.text : `${idInfo.sourceTag} · YOUTUBE MEDIA IDENTITY`, rightX, ry);
 
       ry += 46;
-      const jobInfo = computeJobIdentity(p, factCheck);
+      const jobInfo = idInfo.isPending ? { resumeDept: "설문 미완료", actualRole: "형식 판별 부족" } : computeJobIdentity(p, idInfo.status === "survey_fallback" ? null : factCheck);
       ctx.fillStyle = "#111111";
       ctx.font = `900 38px ${sans}`;
       ctx.fillText(`${pCustom.tasteEmoji || p.emoji} ${pCustom.displayName}`, rightX, ry);
@@ -3352,6 +3595,19 @@
         { key: "intent", label: "시청 주도권" }
       ];
       for (const ax of axes) {
+        if (activeScores[ax.key] === null || activeScores[ax.key] === undefined) {
+          ctx.fillStyle = "#111111";
+          ctx.font = `800 17px ${sans}`;
+          ctx.fillText(ax.label, rightX, specY);
+          ctx.fillStyle = "#737373";
+          ctx.font = `900 15px ${sans}`;
+          const vStr = "판별 부족";
+          ctx.fillText(vStr, rightX + subColW - ctx.measureText(vStr).width, specY);
+          ctx.fillStyle = "#E5E5E5";
+          ctx.fillRect(rightX, specY + 8, subColW, 10);
+          specY += 54;
+          continue;
+        }
         const t = formatAxisTendency(ax.key, activeScores[ax.key]);
         ctx.fillStyle = "#111111";
         ctx.font = `800 17px ${sans}`;
@@ -3502,34 +3758,34 @@
     }
 
     function buildCurrentSnapshotPayload(shareIdOverride = null) {
-      const activeScores = factCheck ? factCheck.scores : surveyScores;
-      const persona = getPersonaByScores(activeScores);
+      const idInfo = resolveDisplayIdentity();
+      const activeScores = idInfo.scores;
       const fc = factCheck;
-      const hasStrictFmt = fc ? Boolean(fc.formatCounts?.hasStrictFormat) : true;
+      const hasStrictFmt = fc ? Boolean(fc.formatCounts?.hasStrictFormat) : surveyCompleted;
       const longCnt = fc?.formatCounts?.longCount || 0;
       const shortCnt = fc?.formatCounts?.shortsCount || 0;
       const totalFmt = longCnt + shortCnt;
-      const longPct = !fc
+      const longPct = (!fc && surveyCompleted)
         ? Math.round(activeScores.depth)
-        : hasStrictFmt && totalFmt > 0
+        : (fc && hasStrictFmt && totalFmt > 0)
         ? Math.round((longCnt / totalFmt) * 100)
         : -1;
       const shortsPct = longPct >= 0 ? (100 - longPct) : -1;
       return {
         share_id: shareIdOverride || ("m_" + Math.random().toString(36).slice(2, 9)),
         user_key: getOrCreateUserKey(),
-        persona_code: persona.code,
-        persona_name: persona.name,
+        persona_code: idInfo.isPending ? "PENDING" : idInfo.persona.code,
+        persona_name: idInfo.isPending ? "유형 판정 보류" : `${idInfo.persona.name} (${idInfo.sourceTag})`,
         long_pct: longPct,
         shorts_pct: shortsPct,
         total_watch: fc?.totalWatch || 0,
-        period_label: fc?.periodLabel || "12문항 설문",
+        period_label: fc?.periodLabel || (surveyCompleted ? "12문항 설문" : "설문 미완료"),
         top_topics: (fc?.highlights?.topInterests || []).slice(0, 3),
         top_channels: (fc?.highlights?.topChannels || []).slice(0, 5).map((c) => ({ name: c.name, topic: c.topic, count: c.count })),
         scores: {
-          concentration: Math.round(activeScores.concentration),
-          depth: Math.round(activeScores.depth),
-          intent: Math.round(activeScores.intent)
+          concentration: activeScores.concentration !== null ? Math.round(activeScores.concentration) : null,
+          depth: activeScores.depth !== null ? Math.round(activeScores.depth) : null,
+          intent: activeScores.intent !== null ? Math.round(activeScores.intent) : null
         }
       };
     }
@@ -3651,13 +3907,17 @@
     }
 
     function computeMatchCompatibility(peer, mine) {
-      const axisDist = (
-        Math.abs((peer.scores?.concentration ?? 50) - (mine.scores?.concentration ?? 50)) +
-        Math.abs((peer.scores?.depth ?? 50) - (mine.scores?.depth ?? 50)) +
-        Math.abs((peer.scores?.intent ?? 50) - (mine.scores?.intent ?? 50))
-      ) / 3;
+      const peerFormatKnown = (peer.long_pct ?? -1) >= 0 && peer.persona_code !== "PENDING";
+      const mineFormatKnown = (mine.long_pct ?? -1) >= 0 && mine.persona_code !== "PENDING";
+      const bothDepthKnown = peerFormatKnown && mineFormatKnown && peer.scores?.depth !== null && peer.scores?.depth !== undefined && mine.scores?.depth !== null && mine.scores?.depth !== undefined;
+      const axisPairs = [
+        (peer.scores?.concentration != null && mine.scores?.concentration != null) ? Math.abs(peer.scores.concentration - mine.scores.concentration) : null,
+        bothDepthKnown ? Math.abs(peer.scores.depth - mine.scores.depth) : null,
+        (peer.scores?.intent != null && mine.scores?.intent != null) ? Math.abs(peer.scores.intent - mine.scores.intent) : null
+      ].filter((v) => v !== null);
+      const axisDist = axisPairs.length ? (axisPairs.reduce((a, b) => a + b, 0) / axisPairs.length) : 50;
       const axisSim = Math.max(0, 100 - axisDist * 1.15);
-      const bothFormatKnown = (peer.long_pct ?? -1) >= 0 && (mine.long_pct ?? -1) >= 0;
+      const bothFormatKnown = (peer.long_pct ?? -1) >= 0 && (mine.long_pct ?? -1) >= 0 && bothDepthKnown;
       const formatSim = bothFormatKnown ? Math.max(0, 100 - Math.abs(peer.long_pct - mine.long_pct)) : null;
 
       const pTopics = Array.isArray(peer.top_topics) ? peer.top_topics : [];
@@ -3720,9 +3980,13 @@
         : `둘 다 '${mSimT.sideLabel}'(나 ${mSimT.pct}% · 친구 ${pSimT.pct}%) 성향으로 가장 닮았어요.`;
       const differencePoint = `나는 '${mDiffT.sideLabel} ${mDiffT.pct}%', 친구는 '${pDiffT.sideLabel} ${pDiffT.pct}%'로 ${diffAxis.name}에서 가장 달라요.`;
 
+      const hasEnoughBasis = hasBothTopics || axisPairs.length >= 2 && (peer.persona_code !== "PENDING" && mine.persona_code !== "PENDING" || axisPairs.length >= 2 && hasBothTopics);
+      const finalScore = (peer.persona_code === "PENDING" || mine.persona_code === "PENDING") && !hasBothTopics
+        ? null
+        : Math.max(5, Math.min(99, score));
       return {
-        score: Math.max(5, Math.min(99, score)),
-        basisLabel: hasBothTopics ? "카테고리 · 호흡 · 성향 종합 비교" : "설문 3축 성향 + 시청 호흡 비교",
+        score: finalScore,
+        basisLabel: finalScore === null ? "비교 보류 (형식 판별 부족 · 설문 미완료)" : (hasBothTopics && bothFormatKnown ? "카테고리 · 호흡 · 성향 종합 비교" : (hasBothTopics ? "카테고리 · 편식도/주도권 비교" : "설문 3축 성향 + 시청 호흡 비교")),
         tierTitle,
         tierComment,
         sharedTopics,
@@ -3745,7 +4009,7 @@
       setText("match-basis-badge", comp.basisLabel);
       setText("match-headline", `${peerMatchSnapshot.persona_code} × ${mine.persona_code} · ${comp.tierTitle}`);
       setText("match-comment", comp.tierComment);
-      setText("match-score-pct", `${comp.score}%`);
+      setText("match-score-pct", comp.score === null ? "비교 보류" : `${comp.score}%`);
 
       setHtml("match-pair-grid", `
         <div class="border border-neutral-900 bg-neutral-50 p-4 space-y-1.5">
@@ -3807,7 +4071,7 @@
 
       ctx.fillStyle = "#DC2626";
       ctx.font = `900 68px ${mono}`;
-      ctx.fillText(`${comp.score}%`, 840, 165);
+      ctx.fillText(comp.score === null ? "보류" : `${comp.score}%`, 840, 165);
 
       ctx.fillStyle = "#404040";
       ctx.font = `500 22px ${sans}`;
@@ -4024,6 +4288,7 @@
         surveyQuestions = [...BASE_QUESTIONS];
         qIndex = 0;
         surveyAnswers = {};
+        surveyCompleted = false;
         renderSurveyQuestion();
       });
       window.addEventListener("keydown", (e) => {
@@ -4051,14 +4316,34 @@
         surveyQuestions = [...BASE_QUESTIONS];
         qIndex = 0;
         surveyAnswers = {};
+        surveyCompleted = false;
         renderSurveyQuestion();
         switchPage("survey");
       });
+      document.querySelectorAll(".rstep-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyResultStep(Number(btn.getAttribute("data-step-btn")));
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+      document.getElementById("btn-rstep-prev")?.addEventListener("click", () => {
+        applyResultStep(currentResultStep - 1);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      document.getElementById("btn-rstep-next")?.addEventListener("click", () => {
+        applyResultStep(currentResultStep + 1);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      document.getElementById("btn-toggle-takeout-panel")?.addEventListener("click", () => {
+        takeoutPanelExpanded = !takeoutPanelExpanded;
+        applyResultStep(currentResultStep);
+      });
       document.getElementById("btn-download-png").addEventListener("click", downloadIdCardPng);
       document.getElementById("btn-copy-result").addEventListener("click", async () => {
-        const activeScores = factCheck ? factCheck.scores : surveyScores;
-        const p = getPersonaByScores(activeScores);
-        const text = `${p.shareText}\n"유튜브 기록은 아무도 안 볼 때 내가 시간을 쓴 가장 솔직한 일기장이다."`;
+        const idInfo = resolveDisplayIdentity();
+        const text = idInfo.isPending
+          ? `내 유튜브 리포트: 유형 판정 보류 (형식 판별 부족 · 전체 시청 기준)\n"남들 앞에서는 갓생 채널만 보는 척해도, 내 유튜브 알고리즘은 다 알고 있어요."`
+          : `${idInfo.persona.shareText} [${idInfo.sourceTag}]\n"남들 앞에서는 갓생 채널만 보는 척해도, 내 유튜브 알고리즘은 다 알고 있어요."`;
         try {
           if (navigator.clipboard) await navigator.clipboard.writeText(text);
           else throw new Error("fallback");
@@ -4078,6 +4363,7 @@
         btn.addEventListener("click", () => {
           const key = btn.getAttribute("data-sample");
           factCheck = analyzeEvents(buildSampleEvents(key), btn.textContent.trim());
+          currentResultStep = 1; takeoutPanelExpanded = false;
           renderResult();
         });
       });
