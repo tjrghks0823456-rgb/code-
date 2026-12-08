@@ -1139,7 +1139,14 @@
       { topic: "예능·엔터", keywords: ["침착맨", "유퀴즈", "런닝맨", "예능", "토크", "웃긴", "레전드", "ㅋㅋ", "ㄷㄷ", "썰", "피식대학", "라디오스타", "놀면뭐하니", "무한도전", "코미디", "몰카", "인터뷰", "코밈", "밈", "meme", "허걱", "픽앤숏", "숏", "쇼츠", "유머", "개그"] },
       { topic: "게임·e스포츠", keywords: ["롤", "t1", "페이커", "게임", "발로란트", "마인크래프트", "하이라이트", "스팀", "lck", "젠지", "배그", "스타", "오버워치", "닌텐도", "플스"] },
       { topic: "음악·플리", keywords: ["플리", "playlist", "노래", "라이브", "콘서트", "mv", "커버", "음악", "lofi", "밴드", "ost", "가사", "앨범", "재즈", "bgm", "힙합", "오평힙", "뮤맥하", "랩", "보컬", "싱어"] },
-      { topic: "음식·먹방", keywords: ["먹방", "요리", "레시피", "맛집", "편의점", "신상", "라면", "백종원", "디저트", "카페", "고기", "치킨"] }
+      { topic: "음식·먹방", keywords: ["먹방", "요리", "레시피", "맛집", "편의점", "신상", "라면", "백종원", "디저트", "카페", "고기", "치킨"] },
+      { topic: "뉴스·시사", keywords: ["국회", "표결", "선거", "법안", "대통령", "총선", "대선", "탄핵", "청문회", "국정감사", "여당", "야당", "공약", "정치", "시행령", "여론조사", "사건 보도", "재난", "화재", "지진", "태풍", "구속", "재판", "판결", "검찰", "수사", "외교", "정상회담", "해외 분쟁", "휴전", "관세", "유엔", "나토", "트럼프", "백악관", "우크라이나"] }
+    ];
+
+    const NEWS_SUBTOPICS = [
+      { sub: "정치·정책", keywords: ["국회", "표결", "선거", "법안", "대통령", "총선", "대선", "탄핵", "청문회", "국정감사", "여당", "야당", "공약", "정치", "시행령", "여론조사"] },
+      { sub: "국제", keywords: ["외교", "정상회담", "해외 분쟁", "휴전", "관세", "유엔", "나토", "트럼프", "백악관", "우크라이나"] },
+      { sub: "사회·사건", keywords: ["사건 보도", "사건", "사고", "재난", "화재", "지진", "태풍", "구속", "재판", "판결", "검찰", "수사"] }
     ];
 
     const ALL_TOPICS = [...TOPIC_RULES.map((r) => r.topic), "일상·기타"];
@@ -1807,6 +1814,14 @@
       return estimateTopic(clean);
     }
 
+    function estimateNewsSubtopic(text) {
+      const lower = (text || "").toLowerCase();
+      for (const item of NEWS_SUBTOPICS) {
+        if (item.keywords.some((k) => lower.includes(k))) return item.sub;
+      }
+      return "일반 시사";
+    }
+
     function estimateTopic(text) {
       const lower = (text || "").toLowerCase();
       for (const r of TOPIC_RULES) {
@@ -1850,8 +1865,9 @@
       }
       const inferred = {};
       for (const [ch, tMap] of Object.entries(chCounts)) {
+        const totalCh = Object.values(tMap).reduce((a, b) => a + b, 0);
         const sorted = Object.entries(tMap).sort((a, b) => b[1] - a[1]);
-        if (sorted.length && sorted[0][1] >= 1) {
+        if (sorted.length && sorted[0][1] >= 1 && (sorted[0][1] / Math.max(1, totalCh)) >= 0.7) {
           inferred[ch] = sorted[0][0];
         }
       }
@@ -2186,11 +2202,23 @@
         }
       }
       const searchGroups = Object.entries(searchGroupMap)
-        .map(([topic, items]) => ({
-          topic,
-          totalCount: searchGroupTotals[topic] || 0,
-          items: items.slice(0, 5)
-        }))
+        .map(([topic, items]) => {
+          let subBreakdown = [];
+          if (topic === "뉴스·시사") {
+            const subMap = {};
+            items.forEach((x) => {
+              const st = estimateNewsSubtopic(x.kw);
+              subMap[st] = (subMap[st] || 0) + x.cnt;
+            });
+            subBreakdown = Object.entries(subMap).sort((a, b) => b[1] - a[1]).map(([sub, cnt]) => ({ sub, cnt }));
+          }
+          return {
+            topic,
+            totalCount: searchGroupTotals[topic] || 0,
+            subBreakdown,
+            items: items.slice(0, 5)
+          };
+        })
         .sort((a, b) => b.totalCount - a.totalCount);
       const searchUngrouped = allSearchUngrouped.slice(0, 6);
 
@@ -2271,7 +2299,8 @@
         if (concreteSearchTopics.length > 0) {
           const sTopic = concreteSearchTopics[0];
           const sGroup = threeSignals.searchInterest.groups[0];
-          const kwSample = sGroup.items.slice(0, 2).map((x) => `${x.kw} ${x.cnt}회`).join("·");
+          const newsSubLabel = sTopic === "뉴스·시사" && sGroup.subBreakdown?.length ? `${sGroup.subBreakdown[0].sub} 이슈 · ` : "";
+          const kwSample = newsSubLabel + sGroup.items.slice(0, 2).map((x) => `${x.kw} ${x.cnt}회`).join("·");
           if (watchTopName && sTopic !== watchTopName) {
             sigSentences.push(`${watchSummaryPart.replace(/나왔고$/, "나온 반면,").replace(/고$/, "는 반면,")} 직접 검색(${searchBasis})에서는 '${sTopic}'(${kwSample})를 찾아보는 차이가 나타납니다.`);
           } else if (watchTopName && sTopic === watchTopName) {
@@ -3128,8 +3157,9 @@
             const statsLine = `<p class="mt-1 font-mono text-[10px] text-neutral-600">분석한 검색 <strong>${sig.searchInterest.totalSearchCount.toLocaleString()}건</strong> 중 주제 분류 <strong class="text-neutral-900">${sig.searchInterest.classifiedCount.toLocaleString()}건</strong> · 미분류 <strong>${sig.searchInterest.unclassifiedCount.toLocaleString()}건</strong></p>`;
             const parts = [];
             sig.searchInterest.groups.slice(0, 4).forEach((g) => {
+              const subTag = g.subBreakdown?.length ? ` (${g.subBreakdown.map((s) => `${s.sub} ${s.cnt}`).join("·")})` : "";
               const kwLine = g.items.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
-              parts.push(`<div class="leading-relaxed break-words"><span class="inline-block bg-neutral-900 text-white px-1.5 py-0.5 font-mono text-[10px] font-bold mr-1">${escapeHtml(g.topic)} ${g.totalCount}건</span>${kwLine}</div>`);
+              parts.push(`<div class="leading-relaxed break-words"><span class="inline-block bg-neutral-900 text-white px-1.5 py-0.5 font-mono text-[10px] font-bold mr-1">${escapeHtml(g.topic)} ${g.totalCount}건${escapeHtml(subTag)}</span>${kwLine}</div>`);
             });
             if (sig.searchInterest.ungrouped.length) {
               const uItems = sig.searchInterest.ungrouped.map((x) => `
