@@ -1145,6 +1145,14 @@
     const ALL_TOPICS = [...TOPIC_RULES.map((r) => r.topic), "일상·기타"];
     let excludeYoutubeMusic = false;
     let channelTopicOverrides = {};
+    let searchTopicOverrides = {};
+    try {
+      const savedSearchOv = localStorage.getItem("unbelievable_search_overrides_v1");
+      if (savedSearchOv) searchTopicOverrides = JSON.parse(savedSearchOv) || {};
+    } catch (_) {}
+    function saveSearchOverrides() {
+      try { localStorage.setItem("unbelievable_search_overrides_v1", JSON.stringify(searchTopicOverrides)); } catch (_) {}
+    }
     let sharedSupabaseDict = {};
     const resolveChannelTopic = (chName) => {
       if (!chName) return null;
@@ -1788,6 +1796,17 @@
     }
 
     // --- 3.4 Topic Estimation & Rhythm/Axis Analytics ---
+    function estimateSearchTopic(rawKw) {
+      const clean = String(rawKw || "").trim();
+      if (!clean) return "일상·기타";
+      if (searchTopicOverrides[clean]) return searchTopicOverrides[clean];
+      // 문맥 있는 복합어/대회 키워드 보강 (단독 약어 msi, mbc 등은 모호하므로 미분류 유지)
+      const low = clean.toLowerCase();
+      if (/\b(msi\s*(결승|중계|일정|대진|우승|하이라이트)|롤\s*msi|lck\s*msi)\b/.test(low)) return "게임·e스포츠";
+      if (clean.length < 2) return "일상·기타";
+      return estimateTopic(clean);
+    }
+
     function estimateTopic(text) {
       const lower = (text || "").toLowerCase();
       for (const r of TOPIC_RULES) {
@@ -1853,7 +1872,7 @@
       const channelInferredTopics = buildChannelTopicMap(events);
       let watchCount = 0, searchCount = 0, subCount = 0, shortsCount = 0, confirmedShortsCount = 0, confirmedLongCount = 0, unconfirmedCount = 0, rapidBurstCount = 0, stdCount = 0;
       let timedWatch = 0, nightWatch = 0, consecShorts = 0, repeatedShorts = 0, stimulusHits = 0;
-      const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {}, topicDaysMap = {}, channelDaysMap = {};
+      const chDist = {}, longChDist = {}, shortChDist = {}, topicDist = {}, longTopicDist = {}, subTopics = {}, consTopics = {}, longConsTopics = {}, topicDaysMap = {}, channelDaysMap = {}, channelFormatDays = {};
       const hourlyCounts = new Array(24).fill(0);
       const weekdayCounts = new Array(7).fill(0);
       const activeDaySet = new Set();
@@ -1967,6 +1986,9 @@
               if (ev.channel_name) {
                 if (!channelDaysMap[ev.channel_name]) channelDaysMap[ev.channel_name] = new Set();
                 channelDaysMap[ev.channel_name].add(dayKey);
+                if (!channelFormatDays[ev.channel_name]) channelFormatDays[ev.channel_name] = { shorts: new Set(), standard: new Set(), unconfirmed: new Set() };
+                const fmtKey = ev._isShort ? "shorts" : (ev._isConfirmedLong ? "standard" : "unconfirmed");
+                channelFormatDays[ev.channel_name][fmtKey].add(dayKey);
               }
               if (h >= 0 && h < 6) nightWatch++;
             }
@@ -2143,19 +2165,34 @@
       const topChCategory = (!topChRawCat || topChRawCat === "일상·기타" || topChRawCat === "쇼츠(제외)") ? "카테고리 미확인" : topChRawCat;
       const topTopicName = topInterests[0]?.name || "일상·기타";
 
-      const topSearchList = Object.entries(searchCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const allSearchEntries = Object.entries(searchCounts).sort((a, b) => b[1] - a[1]);
+      const topSearchList = allSearchEntries.slice(0, 8);
       const searchGroupMap = {};
-      const searchUngrouped = [];
-      for (const [kw, cnt] of topSearchList) {
-        const tp = estimateTopic(kw);
+      const searchGroupTotals = {};
+      const allSearchUngrouped = [];
+      let searchClassifiedCount = 0;
+      let searchUnclassifiedCount = 0;
+
+      for (const [kw, cnt] of allSearchEntries) {
+        const tp = estimateSearchTopic(kw);
         if (tp && tp !== "일상·기타") {
+          searchClassifiedCount += cnt;
+          searchGroupTotals[tp] = (searchGroupTotals[tp] || 0) + cnt;
           if (!searchGroupMap[tp]) searchGroupMap[tp] = [];
           searchGroupMap[tp].push({ kw, cnt });
         } else {
-          searchUngrouped.push({ kw, cnt });
+          searchUnclassifiedCount += cnt;
+          allSearchUngrouped.push({ kw, cnt });
         }
       }
-      const searchGroups = Object.entries(searchGroupMap).map(([topic, items]) => ({ topic, items }));
+      const searchGroups = Object.entries(searchGroupMap)
+        .map(([topic, items]) => ({
+          topic,
+          totalCount: searchGroupTotals[topic] || 0,
+          items: items.slice(0, 5)
+        }))
+        .sort((a, b) => b.totalCount - a.totalCount);
+      const searchUngrouped = allSearchUngrouped.slice(0, 6);
 
       const topRewatchedArr = Object.values(videoVisitMap)
         .filter((x) => x.count >= 2)
@@ -2181,14 +2218,27 @@
         watchCount,
         searchCount,
         topChannelAll: overallTopEntry
-          ? { available: true, name: topChName, count: topChCount, days: channelDaysMap[topChName]?.size || 0, category: topChCategory }
-          : { available: false, name: "", count: 0, days: 0, category: "카테고리 미확인" },
+          ? {
+              available: true,
+              name: topChName,
+              count: topChCount,
+              days: channelDaysMap[topChName]?.size || 0,
+              formatDays: {
+                shorts: channelFormatDays[topChName]?.shorts?.size || 0,
+                standard: channelFormatDays[topChName]?.standard?.size || 0,
+                unconfirmed: channelFormatDays[topChName]?.unconfirmed?.size || 0
+              },
+              category: topChCategory
+            }
+          : { available: false, name: "", count: 0, days: 0, formatDays: { shorts: 0, standard: 0, unconfirmed: 0 }, category: "카테고리 미확인" },
         topChByDays: topChByDaysEntry,
         topTopicByDays: concreteByDays,
         overallWatchInterests,
         searchInterest: {
-          available: topSearchList.length > 0,
+          available: searchCount > 0,
           totalSearchCount: searchCount,
+          classifiedCount: searchClassifiedCount,
+          unclassifiedCount: searchUnclassifiedCount,
           sampleSize: topSearchList.length,
           groups: searchGroups,
           ungrouped: searchUngrouped,
@@ -2217,7 +2267,7 @@
 
       if (threeSignals.searchInterest.available) {
         const concreteSearchTopics = threeSignals.searchInterest.groups.map((g) => g.topic);
-        const searchBasis = `상위 검색어 ${threeSignals.searchInterest.sampleSize}개 기준`;
+        const searchBasis = `검색 ${threeSignals.searchInterest.totalSearchCount.toLocaleString()}건 중 분류 ${threeSignals.searchInterest.classifiedCount.toLocaleString()}건 기준`;
         if (concreteSearchTopics.length > 0) {
           const sTopic = concreteSearchTopics[0];
           const sGroup = threeSignals.searchInterest.groups[0];
@@ -3071,20 +3121,30 @@
         if (sig) {
           let searchBoxHtml = `<p class="mt-2 text-neutral-500">검색 기록 없음</p>`;
           if (sig.searchInterest.available) {
-            const repTopics = sig.searchInterest.groups.map((g) => g.topic);
+            const repTopics = sig.searchInterest.groups.slice(0, 3).map((g) => `${g.topic} (${g.totalCount}건)`);
             const repHeader = repTopics.length
               ? `<p class="mt-1.5 text-sm font-black text-neutral-950 break-words">${repTopics.map(escapeHtml).join(" · ")}</p>`
               : `<p class="mt-1.5 text-sm font-black text-neutral-700">주제 미분류 (원문 검색어)</p>`;
+            const statsLine = `<p class="mt-1 font-mono text-[10px] text-neutral-600">분석한 검색 <strong>${sig.searchInterest.totalSearchCount.toLocaleString()}건</strong> 중 주제 분류 <strong class="text-neutral-900">${sig.searchInterest.classifiedCount.toLocaleString()}건</strong> · 미분류 <strong>${sig.searchInterest.unclassifiedCount.toLocaleString()}건</strong></p>`;
             const parts = [];
-            sig.searchInterest.groups.forEach((g) => {
+            sig.searchInterest.groups.slice(0, 4).forEach((g) => {
               const kwLine = g.items.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
-              parts.push(`<div class="leading-relaxed break-words"><span class="inline-block bg-neutral-900 text-white px-1.5 py-0.5 font-mono text-[10px] font-bold mr-1">${escapeHtml(g.topic)}</span>${kwLine}</div>`);
+              parts.push(`<div class="leading-relaxed break-words"><span class="inline-block bg-neutral-900 text-white px-1.5 py-0.5 font-mono text-[10px] font-bold mr-1">${escapeHtml(g.topic)} ${g.totalCount}건</span>${kwLine}</div>`);
             });
             if (sig.searchInterest.ungrouped.length) {
-              const uLine = sig.searchInterest.ungrouped.map((x) => `${escapeHtml(x.kw)} (${x.cnt}회)`).join(" · ");
-              parts.push(`<div class="leading-relaxed text-neutral-700 break-words"><span class="font-mono text-[10px] font-bold text-neutral-500 mr-1">[원문]</span>${uLine}</div>`);
+              const uItems = sig.searchInterest.ungrouped.map((x) => `
+                <span class="inline-flex items-center gap-1 border border-neutral-300 bg-white px-1.5 py-0.5 text-[11px]">
+                  <span class="font-bold text-neutral-800">${escapeHtml(x.kw)}</span>
+                  <span class="font-mono text-[10px] text-neutral-500">${x.cnt}회</span>
+                  <select data-search-ov="${escapeHtml(x.kw)}" title="검색어 주제 직접 보정" class="search-ov-select border-l border-neutral-300 pl-1 font-mono text-[10px] text-neutral-600 bg-transparent focus:outline-none">
+                    <option value="">분류</option>
+                    ${ALL_TOPICS.filter((t) => t !== "일상·기타").map((t) => `<option value="${t}">${t}</option>`).join("")}
+                  </select>
+                </span>
+              `).join("");
+              parts.push(`<div class="border-t border-dashed border-neutral-300 pt-2 mt-2 space-y-1.5"><span class="inline-block font-mono text-[10px] font-bold text-neutral-600 bg-neutral-200 px-1.5 py-0.5">주제 미분류 검색어 (상위 · 직접 보정 가능)</span><div class="flex flex-wrap gap-1.5">${uItems}</div></div>`);
             }
-            searchBoxHtml = `${repHeader}<div class="mt-2 space-y-1.5">${parts.join("")}</div>`;
+            searchBoxHtml = `${repHeader}${statsLine}<div class="mt-2 space-y-1.5">${parts.join("")}</div>`;
           }
 
           const daysDiffNote = (sig.topTopicByDays && sig.overallWatchInterests?.[0] && sig.topTopicByDays.name !== sig.overallWatchInterests[0].name && sig.topTopicByDays.days > (sig.overallWatchInterests[0].days || 0))
@@ -3100,7 +3160,15 @@
           const watchChannelHtml = sig.topChannelAll.available
             ? `<div class="mt-3 border-t border-neutral-200 pt-2.5">
                  <span class="font-mono text-[10px] font-bold text-neutral-500">가장 많이 본 채널 (전체 시청 기준 1위)</span>
-                 <p class="mt-0.5 text-sm font-black text-neutral-950 break-words">${escapeHtml(sig.topChannelAll.name)} <span class="font-mono text-xs font-bold text-red-600">${sig.topChannelAll.count.toLocaleString()}회${sig.topChannelAll.days ? ` · ${sig.topChannelAll.days}일` : ""}</span></p>
+                 <p class="mt-0.5 text-sm font-black text-neutral-950 break-words">${escapeHtml(sig.topChannelAll.name)} <span class="font-mono text-xs font-bold text-red-600">${sig.topChannelAll.count.toLocaleString()}회${sig.topChannelAll.days ? ` · ${sig.topChannelAll.days}일에 걸쳐 시청` : ""}</span></p>
+                 <p class="font-mono text-[10px] text-neutral-500">${(() => {
+                   const fd = sig.topChannelAll.formatDays || {};
+                   const parts = [];
+                   if (fd.shorts > 0) parts.push(`쇼츠 ${fd.shorts}일`);
+                   if (fd.standard > 0) parts.push(`일반 영상 ${fd.standard}일`);
+                   if (fd.unconfirmed > 0 && (fd.shorts > 0 || fd.standard > 0)) parts.push(`미확인 ${fd.unconfirmed}일`);
+                   return parts.length ? parts.join(" · ") : "영상 형식 미확인";
+                 })()}</p>
                  <p class="font-mono text-[11px] ${sig.topChannelAll.category === "카테고리 미확인" ? "text-neutral-500" : "text-neutral-700 font-bold"}">채널 분류: ${escapeHtml(sig.topChannelAll.category)}</p>
                  ${chDaysDiffNote}
                </div>`
@@ -3122,7 +3190,7 @@
               <div class="border border-neutral-900 bg-neutral-50 p-4 min-w-0">
                 <div class="flex flex-wrap items-center justify-between gap-1">
                   <span class="font-mono text-[10px] font-bold text-red-600">① 직접 찾아본 취향</span>
-                  <span class="font-mono text-[10px] text-neutral-500">상위 검색어 기준 (총 ${sig.searchCount.toLocaleString()}건)</span>
+                  <span class="font-mono text-[10px] text-neutral-500">전체 검색 ${sig.searchCount.toLocaleString()}건 기준</span>
                 </div>
                 ${searchBoxHtml}
               </div>
@@ -3137,6 +3205,18 @@
             </div>
             ${rewatchHtml}
           `);
+          document.querySelectorAll(".search-ov-select").forEach((sel) => {
+            sel.addEventListener("change", (e) => {
+              const kw = e.target.getAttribute("data-search-ov");
+              const tp = e.target.value;
+              if (!kw || !tp || !lastAnalyzedEvents) return;
+              searchTopicOverrides[kw] = tp;
+              saveSearchOverrides();
+              factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+              renderResult();
+              showToast(`검색어 '${kw}' → '${tp}' 분류를 반영했어요!`);
+            });
+          });
         }
 
         // Donut SVG
