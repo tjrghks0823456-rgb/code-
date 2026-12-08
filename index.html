@@ -1136,7 +1136,7 @@
       { topic: "경제·재테크", keywords: ["주식", "부동산", "경제", "금리", "투자", "슈카", "부자", "월급", "재테크", "코인", "etf", "배당", "증시", "나스닥", "환율", "삼프로"] },
       { topic: "과학·기술", keywords: ["과학", "우주", "물리", "안될과학", "원리", "뇌과학", "양자", "화학", "생물", "수학", "공학", "우주선"] },
       { topic: "스포츠", keywords: ["축구", "야구", "크보", "eagles", "이글스", "한화", "kbo", "프로야구", "야구장", "직관", "손흥민", "이강인", "프리미어리그", "챔스", "헬스", "운동", "오운완", "홈런", "투수", "타자", "랜더스", "ssg", "김도영", "fa", "lg", "삼성", "기아", "두산", "롯데", "키움", "nc", "kt"] },
-      { topic: "예능·엔터", keywords: ["침착맨", "유퀴즈", "런닝맨", "예능", "토크", "웃긴", "레전드", "ㅋㅋ", "ㄷㄷ", "썰", "피식대학", "라디오스타", "놀면뭐하니", "무한도전", "코미디", "몰카", "인터뷰", "코밈", "밈", "meme", "허걱", "픽앤숏", "숏", "쇼츠", "유머", "개그"] },
+      { topic: "예능·엔터", keywords: ["침착맨", "유퀴즈", "런닝맨", "예능", "토크", "썰", "피식대학", "라디오스타", "놀면뭐하니", "무한도전", "코미디", "몰카", "인터뷰", "코밈", "유머", "개그"] },
       { topic: "게임·e스포츠", keywords: ["롤", "t1", "페이커", "게임", "발로란트", "마인크래프트", "하이라이트", "스팀", "lck", "젠지", "배그", "스타", "오버워치", "닌텐도", "플스"] },
       { topic: "음악·플리", keywords: ["플리", "playlist", "노래", "라이브", "콘서트", "mv", "커버", "음악", "lofi", "밴드", "ost", "가사", "앨범", "재즈", "bgm", "힙합", "오평힙", "뮤맥하", "랩", "보컬", "싱어"] },
       { topic: "음식·먹방", keywords: ["먹방", "요리", "레시피", "맛집", "편의점", "신상", "라면", "백종원", "디저트", "카페", "고기", "치킨"] },
@@ -1858,7 +1858,7 @@
       const chCounts = {};
       for (const ev of events) {
         if (!ev.channel_name) continue;
-        const raw = ev.topic || estimateTopic(`${ev.title || ""} ${ev.channel_name || ""}`);
+        const raw = ev.topic || estimateTopic(ev.title || "");
         if (raw === "일상·기타") continue;
         if (!chCounts[ev.channel_name]) chCounts[ev.channel_name] = {};
         chCounts[ev.channel_name][raw] = (chCounts[ev.channel_name][raw] || 0) + 1;
@@ -1962,12 +1962,29 @@
         ev._isUnconfirmed = st === "unconfirmed";
       }
 
+      // 영상 ID별 주제 1회 결정 (제목 기반 주제 우선 → 제목이 미분류일 때만 채널 보정/전파 적용)
+      const videoTopicMap = {};
       for (const ev of events) {
         const act = ev.action_type || "view";
-        const rawTopic = ev.topic || estimateTopic(`${ev.title || ""} ${ev.channel_name || ""}`);
-        const overrideTopic = ev.channel_name ? resolveChannelTopic(ev.channel_name) : null;
-        const propagatedTopic = ev.channel_name ? channelInferredTopics[ev.channel_name] : null;
-        const topic = overrideTopic || (rawTopic !== "일상·기타" ? rawTopic : (propagatedTopic || "일상·기타"));
+        const vid = ev._videoId || extractYoutubeVideoId(ev.title_url);
+        let topic;
+        if (vid && videoTopicMap[vid]) {
+          topic = videoTopicMap[vid];
+        } else {
+          const titleTopic = ev.topic || estimateTopic(ev.title || "");
+          const overrideTopic = ev.channel_name ? resolveChannelTopic(ev.channel_name) : null;
+          const propagatedTopic = ev.channel_name ? channelInferredTopics[ev.channel_name] : null;
+          if (titleTopic !== "일상·기타") {
+            topic = titleTopic;
+          } else if (act === "subscription") {
+            topic = overrideTopic || propagatedTopic || estimateTopic(ev.channel_name || "");
+          } else {
+            topic = overrideTopic || propagatedTopic || "일상·기타";
+          }
+          if (vid && (act === "view" || act === "watch")) {
+            videoTopicMap[vid] = topic;
+          }
+        }
         const isShort = Boolean(ev._isShort);
 
         if (act === "view" || act === "watch") {
@@ -2376,7 +2393,7 @@
               .filter((w) => !w._isShort && w.event_time)
               .map((w) => ({
                 t: new Date(w.event_time).getTime(),
-                topic: (w.channel_name && resolveChannelTopic(w.channel_name)) || w.topic,
+                topic: w.topic,
                 ch: w.channel_name
               }))
               .filter((x) => !Number.isNaN(x.t))
@@ -3181,7 +3198,7 @@
             ? `<p class="mt-1.5 text-[11px] text-neutral-700">📅 날짜 수로는 <strong>${escapeHtml(sig.topTopicByDays.name)}</strong>을 가장 여러 날(${sig.topTopicByDays.days}일) 봤어요.</p>`
             : "";
           const watchInterestsHtml = (sig.overallWatchInterests || []).length
-            ? `<div class="mt-1.5 flex flex-wrap gap-1.5">${sig.overallWatchInterests.slice(0, 3).map((w, idx) => `<span class="border border-neutral-900 px-2 py-0.5 font-mono text-[11px] font-bold ${idx === 0 ? "bg-neutral-900 text-white" : "bg-white text-neutral-800"}">${escapeHtml(w.name)} ${w.pct}%${w.days ? ` · ${w.days}일` : ""}</span>`).join("")}</div>${daysDiffNote}`
+            ? `<div class="mt-1.5 flex flex-wrap gap-1.5">${sig.overallWatchInterests.slice(0, 3).map((w, idx) => `<span class="border border-neutral-900 px-2 py-0.5 font-mono text-[11px] font-bold ${idx === 0 ? "bg-neutral-900 text-white" : "bg-white text-neutral-800"}">${escapeHtml(w.name === "일상·기타" ? "주제 미분류" : w.name)} ${w.pct}%${w.days ? ` · ${w.days}일` : ""}</span>`).join("")}</div>${daysDiffNote}`
             : `<p class="mt-1.5 text-neutral-500">시청 관심사 집계 없음</p>`;
 
           const chDaysDiffNote = (sig.topChByDays && sig.topChannelAll.available && sig.topChByDays.name !== sig.topChannelAll.name && sig.topChByDays.days > sig.topChannelAll.days)
@@ -3199,7 +3216,7 @@
                    if (fd.unconfirmed > 0 && (fd.shorts > 0 || fd.standard > 0)) parts.push(`미확인 ${fd.unconfirmed}일`);
                    return parts.length ? parts.join(" · ") : "영상 형식 미확인";
                  })()}</p>
-                 <p class="font-mono text-[11px] ${sig.topChannelAll.category === "카테고리 미확인" ? "text-neutral-500" : "text-neutral-700 font-bold"}">채널 분류: ${escapeHtml(sig.topChannelAll.category)}</p>
+                 <p class="font-mono text-[11px] ${sig.topChannelAll.category === "카테고리 미확인" ? "text-neutral-500" : "text-neutral-700 font-bold"}">채널 대표 주제: ${escapeHtml(sig.topChannelAll.category)}</p>
                  ${chDaysDiffNote}
                </div>`
             : `<p class="mt-2 text-neutral-500">시청 기록 없음</p>`;
