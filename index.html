@@ -1195,16 +1195,24 @@
 
     function resolveInterestCardIdentity(idInfo, fc) {
       const hasFormatConfirmed = !fc || Boolean(fc.formatCounts?.hasStrictFormat);
-      const habitSource = idInfo.status === "actual_strict" ? "실제 기록 기반" : "설문 기반";
-      const habitPhrase = buildViewingStylePhrase(idInfo.scores, hasFormatConfirmed);
-      const viewingStyleLine = `보는 방식 · ${habitPhrase} (${habitSource})`;
+      const isViewingPending = Boolean(idInfo.isPending);
+      let viewingStyleLine = "";
+      if (isViewingPending) {
+        viewingStyleLine = "보는 방식 · 판정 보류 (형식 판별 부족 · 설문 미완료)";
+      } else {
+        const habitSource = idInfo.status === "actual_strict" ? "실제 기록 기반" : "설문 기반";
+        const habitPhrase = buildViewingStylePhrase(idInfo.scores, hasFormatConfirmed);
+        viewingStyleLine = `보는 방식 · ${habitPhrase} (${habitSource})`;
+      }
 
-      const concreteWatchTop = (fc?.threeSignals?.overallWatchInterests || [])
-        .find((x) => x.name && x.name !== "일상·기타" && x.name !== "쇼츠(제외)") || null;
+      const signals = fc?.highlights?.threeSignals || fc?.threeSignals || null;
+      const concreteWatchList = (signals?.overallWatchInterests || [])
+        .filter((x) => x.name && x.name !== "일상·기타" && x.name !== "쇼츠(제외)");
+      const concreteWatchTop = concreteWatchList[0] || null;
 
-      // 1순위: 검색 기록 기반 (반복된 뚜렷한 검색 관심사)
-      const searchGroups = fc?.threeSignals?.searchInterest?.groups || [];
-      const searchClassifiedTotal = fc?.threeSignals?.searchInterest?.classifiedCount || 0;
+      // 1순위: 검색 기록 기반 (반복된 뚜렷한 검색 관심사 — 시청 유형 보류 여부와 무관하게 독립 판정)
+      const searchGroups = signals?.searchInterest?.groups || [];
+      const searchClassifiedTotal = signals?.searchInterest?.classifiedCount || 0;
       const topSearchGroup = searchGroups.find((g) => g.topic && g.topic !== "일상·기타") || null;
 
       if (
@@ -1238,9 +1246,7 @@
       }
 
       // 2순위: 시청 기록 기반 (단일 영상 반복 제외: 고유 영상 3개 이상 & 다중일 또는 고유 영상 5개 이상, 일상·기타 제외 비중 기준)
-      if (fc) {
-        const concreteWatchList = (fc.threeSignals?.overallWatchInterests || [])
-          .filter((x) => x.name && x.name !== "일상·기타" && x.name !== "쇼츠(제외)");
+      if (fc && concreteWatchList.length > 0) {
         const concreteWatchTotal = Math.max(1, concreteWatchList.reduce((s, x) => s + (x.count || 0), 0));
         const qualifiedWatchTop = concreteWatchList.find((x) => {
           const uniqVids = x.uniqueVideos || 0;
@@ -1271,14 +1277,24 @@
         }
       }
 
-      // 3순위: 설문 기반 (근거 부족 시 기존 설문 유형 별명 사용, 형식 미확인 시 롱폼파/쇼츠파 태그 제거)
-      const fallbackName = idInfo.isPending ? "유형 판정 보류" : (idInfo.persona?.name || "유튜브 탐험가");
-      const fallbackOneLiner = idInfo.isPending
-        ? "Takeout 기록에서 뚜렷한 관심 주제나 영상 형식을 판별하기 어려워 기본 안내를 표시했어요."
-        : (idInfo.persona?.oneLiner || "");
-      const fallbackTags = idInfo.isPending
-        ? ["#유형판정보류", "#전체시청기준"]
-        : filterFormatClaimTags(idInfo.persona?.tags || [], hasFormatConfirmed);
+      // 3순위: 설문 기반 (단, 설문 미완료 + 형식 판별 부족으로 보류 상태면 '설문 기반'을 붙이지 않고 '판정 보류' 유지)
+      if (isViewingPending) {
+        return {
+          basisType: "pending",
+          basisBadge: "판정 보류",
+          topic: null,
+          nickname: "유형 판정 보류",
+          propEmoji: null,
+          oneLiner: "Takeout 기록에서 뚜렷한 관심 주제나 영상 형식을 판별하기 어렵고 설문도 아직 완료되지 않았어요.",
+          tags: ["#유형판정보류", "#전체시청기준"],
+          viewingStyleLine,
+          watchDiffLine: null
+        };
+      }
+
+      const fallbackName = idInfo.persona?.name || "유튜브 탐험가";
+      const fallbackOneLiner = idInfo.persona?.oneLiner || "";
+      const fallbackTags = filterFormatClaimTags(idInfo.persona?.tags || [], hasFormatConfirmed);
 
       return {
         basisType: "survey",
@@ -3465,6 +3481,8 @@
           ? "border border-red-500 bg-red-600/25 px-3 py-1 font-black text-red-300"
           : interestId.basisType === "watch"
           ? "border border-amber-400 bg-amber-500/20 px-3 py-1 font-black text-amber-300"
+          : interestId.basisType === "pending"
+          ? "border border-neutral-600 bg-neutral-900 px-3 py-1 font-black text-neutral-400"
           : "border border-neutral-500 bg-neutral-800 px-3 py-1 font-black text-neutral-200";
 
         if (idInfo.isPending) {
@@ -3481,7 +3499,7 @@
           img.onerror = () => { img.classList.add("hidden"); emoji.classList.remove("hidden"); };
         }
 
-        if (interestId.propEmoji && !idInfo.isPending) {
+        if (interestId.propEmoji) {
           stickerEl.textContent = interestId.propEmoji;
           stickerEl.classList.remove("hidden");
         } else {
@@ -4195,7 +4213,13 @@
       ctx.font = `900 24px ${mono}`;
       ctx.fillText(`TYPE : ${p.code}`, leftX + 16, ly + 37);
 
-      const basisShort = interestId.basisType === "search" ? "SEARCH" : interestId.basisType === "watch" ? "WATCH" : "SURVEY";
+      const basisShort = interestId.basisType === "search"
+        ? "SEARCH"
+        : interestId.basisType === "watch"
+        ? "WATCH"
+        : interestId.basisType === "pending"
+        ? "PENDING"
+        : "SURVEY";
       ctx.fillStyle = "#DC2626";
       ctx.fillRect(leftX + leftW - 106, ly + 10, 92, 36);
       ctx.fillStyle = "#FFFFFF";
