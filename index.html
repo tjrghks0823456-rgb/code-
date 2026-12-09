@@ -456,6 +456,7 @@
           <div class="border-b border-neutral-200 pb-3">
             <span class="font-mono text-xs font-bold text-red-600">THREE SIGNALS · 검색 vs 시청 vs 반복 시청</span>
             <h4 class="mt-1 text-base font-black">내 취향을 보여주는 세 가지 기록</h4>
+            <p class="mt-1 text-xs text-neutral-600">시청 기록은 피드 노출·연속 재생이 섞인 소비량이고, 검색은 내가 의도를 갖고 직접 고른 관심사에 가깝습니다.</p>
           </div>
           <div id="three-signals-body" class="space-y-4 text-xs"></div>
         </div>
@@ -529,7 +530,7 @@
           <div class="border border-neutral-900 bg-white p-4">
             <span class="font-mono text-[11px] font-bold text-neutral-500">RAPID BURST</span>
             <p id="stat-shorts-loop" class="mt-1 text-2xl font-black">--%</p>
-            <p class="mt-1 text-xs text-neutral-600">75초 이내 빠른 연속 시청률</p>
+            <p class="mt-1 text-xs text-neutral-600">75초 이내 빠른 연속 시청률 · 피드 흐름으로 스쳐 간 소비 비중</p>
           </div>
           <div class="border border-neutral-900 bg-white p-4">
             <span class="font-mono text-[11px] font-bold text-neutral-500">RABBIT HOLE DRIFT</span>
@@ -1087,8 +1088,8 @@
       { id: "q8", kind: "choice", axis: "depth", axisName: "AXIS 02 · 시청 호흡", scene: "CHOICE 02 · 저녁 30분의 선택", statement: "딱 30분만 영상을 볼 수 있다면 지금 더 끌리는 쪽은?", optionA: { label: "짧고 강렬한 쇼츠·하이라이트 10편 연속 보기", sub: "빠른 템포 숏폼파", score: 18 }, optionB: { label: "40분짜리 심층 해설·다큐 풀버전 1편 몰입하기", sub: "깊은 호흡 롱폼파", score: 82 } },
       { id: "q9", kind: "likert", axis: "intent", axisName: "AXIS 03 · 시청 주도권", scene: "SCENE 07 · 목적 달성 후", statement: "원래 찾으려던 영상만 딱 보고 나면 다음 추천을 누르지 않고 바로 앱을 끈다.", reverse: false },
       { id: "q10", kind: "likert", axis: "concentration", axisName: "AXIS 01 · 취향 편식도", scene: "SCENE 08 · 피드 관리 습관", statement: "내 피드가 산만해지는 게 싫어서 관심 없는 주제는 '관심 없음'으로 정리하는 편이다.", reverse: false },
-      { id: "q11", kind: "likert", axis: "depth", axisName: "AXIS 02 · 시청 호흡", scene: "SCENE 09 · 밤 11시 침대 위", statement: "잠들기 전 침대에서 쇼츠를 넘기다 보면 어느새 30분 이상 훌쩍 지나가 있다.", reverse: true },
-      { id: "q12", kind: "choice", axis: "intent", axisName: "AXIS 03 · 시청 주도권", scene: "CHOICE 03 · 심야 앱 종료 직전", statement: "나에게 유튜브는 어떤 도구에 더 가깝나요?", optionA: { label: "알고리즘이 틀어주는 대로 기대어 쉬는 TV", sub: "추천 흐름 탑승형", score: 18 }, optionB: { label: "내가 보고 싶은 걸 직접 골라 소비하는 아카이브", sub: "직접 탐색 주도형", score: 82 } }
+      { id: "q11", kind: "likert", axis: "depth", axisName: "AXIS 02 · 시청 호흡", scene: "SCENE 09 · 밤 11시 침대 위", statement: "잠들기 전 침대에서 쇼츠를 넘기다 보면 어느새 30분 이상 지나가고, 보고 나서 '내 시간 어디 갔지?' 싶을 때가 많다.", reverse: true },
+      { id: "q12", kind: "choice", axis: "intent", axisName: "AXIS 03 · 시청 주도권", scene: "CHOICE 03 · 심야 앱 종료 직전", statement: "나에게 유튜브는 어떤 도구에 더 가깝나요?", optionA: { label: "알고리즘이 틀어주는 대로 가볍게 흘려보며 쉬는 TV", sub: "수동 소비 · 흐름 탑승형", score: 18 }, optionB: { label: "내가 진짜 보고 싶고 남는 게 있는 걸 직접 골라 보는 아카이브", sub: "직접 선택 · 목적 주도형", score: 82 } }
     ];
 
     const ADAPTIVE_TIEBREAKERS = {
@@ -1153,6 +1154,14 @@
     let excludeYoutubeMusic = false;
     let channelTopicOverrides = {};
     let searchTopicOverrides = {};
+    let searchTargetOverrides = {};
+    try {
+      const savedTargetOv = localStorage.getItem("unbelievable_search_target_overrides_v1");
+      if (savedTargetOv) searchTargetOverrides = JSON.parse(savedTargetOv) || {};
+    } catch (_) {}
+    function saveSearchTargetOverrides() {
+      try { localStorage.setItem("unbelievable_search_target_overrides_v1", JSON.stringify(searchTargetOverrides)); } catch (_) {}
+    }
     try {
       const savedSearchOv = localStorage.getItem("unbelievable_search_overrides_v1");
       if (savedSearchOv) searchTopicOverrides = JSON.parse(savedSearchOv) || {};
@@ -2252,7 +2261,7 @@
         const cleanKw = String(kw || "").trim();
         const normKw = normMatchText(cleanKw);
         const tokens = cleanKw.toLowerCase().split(/\s+/).map((t) => t.trim()).filter((t) => t.length >= 2);
-        const isKnownPersonChannel = (normKw.length >= 2 && knownChannelNormSet.has(normKw)) || tokens.some((t) => knownChannelNormSet.has(t));
+        const isKnownPersonChannel = searchTargetOverrides[cleanKw] === "person_channel" || (normKw.length >= 2 && knownChannelNormSet.has(normKw)) || tokens.some((t) => knownChannelNormSet.has(t));
 
         if (isKnownPersonChannel) {
           personChannelTotalCount += cnt;
@@ -3191,7 +3200,7 @@
                   <div class="h-2 w-full bg-neutral-200"><div class="h-full bg-neutral-400" style="width:${Math.min(100, exp)}%"></div></div>
                 </div>
                 <div class="border border-dashed border-neutral-300 bg-white p-2.5 text-[11px] leading-relaxed text-neutral-700">
-                  <strong class="text-neutral-900">Takeout 길이 정보 없음</strong> — 75초 이내 빠른 연속 시청은 <strong class="text-red-600">${rbPct}%</strong>(${(factCheck.formatCounts?.rapidBurstCount || 0).toLocaleString()}건)입니다.
+                  <strong class="text-neutral-900">Takeout 길이 정보 없음</strong> — 75초 이내 빠른 연속 시청은 <strong class="text-red-600">${rbPct}%</strong>(${(factCheck.formatCounts?.rapidBurstCount || 0).toLocaleString()}건)입니다. 단순 재생 횟수가 모두 끝까지 원해서 본 시청을 뜻하지는 않습니다.
                 </div>
               </div>
             `;
@@ -3222,7 +3231,7 @@
                   ? (diff > 0 ? "체감보다 긴 호흡으로 시청하는 편이에요." : "생각보다 1분 내외 빠른 스킵·쇼츠 비중이 높아요.")
                   : m.key === "concentration"
                   ? (diff > 0 ? "생각보다 최애 채널·주제 집중도가 높아요." : "본인 생각보다 훨씬 넓게 탐색하고 있어요.")
-                  : (diff > 0 ? "체감보다 직접 찾아 보는 주도성이 높아요." : "직접 고른 느낌이지만 추천 피드 영향이 커요.")
+                  : (diff > 0 ? "체감보다 직접 검색으로 찾아보는 주도성이 높아요." : "기억 속에선 내가 골라 본 것 같지만, 실제 기록은 추천 피드 흐름을 탄 소비 비중이 큽니다.")
               }</p>
             </div>
           `;
@@ -3294,6 +3303,7 @@
                   <span class="font-mono text-[10px] text-neutral-500">${x.cnt}회</span>
                   <select data-search-ov="${escapeHtml(x.kw)}" title="검색어 주제 직접 보정" class="search-ov-select border-l border-neutral-300 pl-1 font-mono text-[10px] text-neutral-600 bg-transparent focus:outline-none">
                     <option value="">분류</option>
+                    <option value="__PERSON_CHANNEL__">인물·채널</option>
                     ${ALL_TOPICS.filter((t) => t !== "일상·기타").map((t) => `<option value="${t}">${t}</option>`).join("")}
                   </select>
                 </span>
@@ -3384,11 +3394,19 @@
               const kw = e.target.getAttribute("data-search-ov");
               const tp = e.target.value;
               if (!kw || !tp || !lastAnalyzedEvents) return;
-              searchTopicOverrides[kw] = tp;
-              saveSearchOverrides();
-              factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
-              renderResult();
-              showToast(`검색어 '${kw}' → '${tp}' 분류를 반영했어요!`);
+              if (tp === "__PERSON_CHANNEL__") {
+                searchTargetOverrides[kw] = "person_channel";
+                saveSearchTargetOverrides();
+                factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+                renderResult();
+                showToast(`검색어 '${kw}' → '인물·채널 검색'으로 반영했어요!`);
+              } else {
+                searchTopicOverrides[kw] = tp;
+                saveSearchOverrides();
+                factCheck = analyzeEvents(lastAnalyzedEvents, lastAnalyzedLabel);
+                renderResult();
+                showToast(`검색어 '${kw}' → '${tp}' 분류를 반영했어요!`);
+              }
             });
           });
         }
