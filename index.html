@@ -251,43 +251,61 @@
         </button>
       </div>
 
-      <!-- 1. 캐릭터 공유 카드 (Dark Brutalist Hero - MBTI 세로형) -->
-      <div data-rstep="4" class="border-2 border-neutral-900 bg-neutral-950 p-6 text-white shadow-[4px_4px_0px_#111111] sm:p-10">
-        <!-- 상단 배지 -->
-        <div class="flex flex-wrap items-center justify-center gap-2 font-mono text-xs">
-          <span id="res-type-badge" class="border border-neutral-600 bg-neutral-900 px-2.5 py-1 font-bold">TYPE : SDP</span>
-          <span id="res-mode-badge" class="border border-red-500 bg-red-600/20 px-2.5 py-1 font-bold text-red-400">12문항 성향 테스트 결과</span>
-          <div id="res-rhythm-badges" class="flex flex-wrap justify-center gap-2"></div>
-        </div>
-
-        <!-- 상단 중앙: 대형 캐릭터 단독 쇼케이스 -->
-        <div class="mt-6 flex justify-center">
-          <div class="relative flex h-52 w-52 shrink-0 items-center justify-center border-2 border-neutral-700 bg-black p-2 shadow-[6px_6px_0px_#dc2626] sm:h-64 sm:w-64">
-            <img id="res-char-img" alt="캐릭터" class="h-full w-full object-contain" />
-            <span id="res-char-emoji" class="hidden text-7xl">🌀</span>
-            <span id="res-taste-sticker" class="hidden absolute -bottom-3 -right-3 flex h-10 w-10 items-center justify-center border-2 border-neutral-950 bg-red-600 text-lg shadow"></span>
+      <!-- 1. 캐릭터 공유 카드 (Dark Brutalist Hero - 관심 분야 중심 + 기존/새 카드 비교 토글) -->
+      <div data-rstep="4" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-2 border-neutral-900 bg-white px-4 py-2.5">
+          <span class="font-mono text-[11px] font-black text-neutral-700">CARD PREVIEW MODE</span>
+          <div id="card-mode-toggle" class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <button type="button" data-card-mode="interest" class="card-mode-btn border border-neutral-900 bg-neutral-900 px-3 py-1 font-black text-white transition">새 카드 (관심 분야 중심)</button>
+            <button type="button" data-card-mode="legacy" class="card-mode-btn border border-neutral-300 bg-white px-3 py-1 font-bold text-neutral-700 hover:border-neutral-900 transition">기존 카드 (보는 방식 중심)</button>
+            <button type="button" data-card-mode="compare" class="card-mode-btn border border-neutral-300 bg-white px-3 py-1 font-bold text-neutral-700 hover:border-neutral-900 transition">나란히 비교</button>
           </div>
         </div>
 
-        <!-- 하단: 유형명 · 지표 · 직책 · 설명 · 액션 버튼 -->
-        <div class="mt-7 border-t border-neutral-800 pt-6 text-center">
-          <h2 id="res-persona-name" class="text-2xl font-black tracking-tight sm:text-4xl">취향 저격 쇼츠 무한 루프러</h2>
-          <p id="res-headline" class="mt-2 font-mono text-xs text-neutral-400 sm:text-sm"></p>
-          <div id="res-job-badges" class="mt-3 flex flex-wrap justify-center gap-2 font-mono text-[11px]"></div>
-          <p id="res-oneliner" class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-neutral-200 sm:text-base"></p>
-          <p id="res-tags" class="mt-2.5 font-mono text-xs text-neutral-400"></p>
-
-          <div class="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
-            <button id="btn-download-png" type="button" class="w-full border border-red-500 bg-red-600 px-6 py-3 text-center text-xs font-black text-white hover:bg-red-700 transition sm:w-48">
-              유튜브 ID 카드 저장 ↓
-            </button>
-            <button id="btn-copy-result" type="button" class="w-full border border-white bg-white px-6 py-3 text-center text-xs font-black text-neutral-950 hover:bg-neutral-200 transition sm:w-48">
-              내 결과 문구 복사
-            </button>
+        <!-- 단일 카드 뷰 (새 카드 / 기존 카드) -->
+        <div id="hero-single-card" class="border-2 border-neutral-900 bg-neutral-950 p-6 text-white shadow-[4px_4px_0px_#111111] sm:p-10">
+          <!-- 상단 배지 -->
+          <div class="flex flex-wrap items-center justify-center gap-2 font-mono text-xs">
+            <span id="res-basis-badge" class="border border-red-500 bg-red-600/20 px-3 py-1 font-black text-red-300">설문 기반</span>
+            <span id="res-type-badge" class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 font-bold text-neutral-300">TYPE : SDP</span>
+            <span id="res-mode-badge" class="hidden border border-red-500 bg-red-600/20 px-2.5 py-1 font-bold text-red-400"></span>
+            <div id="res-rhythm-badges" class="flex flex-wrap justify-center gap-2"></div>
           </div>
+
+          <!-- 상단 중앙: 대형 캐릭터 단독 쇼케이스 + 분야 소품 아이콘 -->
+          <div class="mt-6 flex justify-center">
+            <div class="relative flex h-52 w-52 shrink-0 items-center justify-center border-2 border-neutral-700 bg-black p-2 shadow-[6px_6px_0px_#dc2626] sm:h-64 sm:w-64">
+              <img id="res-char-img" alt="캐릭터" class="h-full w-full object-contain" />
+              <span id="res-char-emoji" class="hidden text-7xl">🌀</span>
+              <span id="res-taste-sticker" class="hidden absolute -bottom-3 -right-3 flex h-12 w-12 items-center justify-center border-2 border-neutral-950 bg-red-600 text-2xl shadow-lg" title="관심 분야 소품"></span>
+            </div>
+          </div>
+
+          <!-- 하단: 관심 분야 별명 · 차이 한 줄 · 보는 방식 보조 줄 · 설명 · 액션 버튼 -->
+          <div class="mt-7 border-t border-neutral-800 pt-6 text-center">
+            <h2 id="res-persona-name" class="text-2xl font-black tracking-tight sm:text-4xl">취향 저격 쇼츠 무한 루프러</h2>
+            <p id="res-watch-diff" class="mt-2 hidden font-mono text-xs font-bold text-amber-300 sm:text-sm"></p>
+            <p id="res-viewing-style" class="mt-2.5 inline-block border border-neutral-700 bg-neutral-900 px-3 py-1 font-mono text-xs font-bold text-neutral-200"></p>
+            <p id="res-headline" class="mt-2 font-mono text-xs text-neutral-400"></p>
+            <div id="res-job-badges" class="mt-3 hidden flex-wrap justify-center gap-2 font-mono text-[11px]"></div>
+            <p id="res-oneliner" class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-neutral-200 sm:text-base"></p>
+            <p id="res-tags" class="mt-2.5 font-mono text-xs text-neutral-400"></p>
+
+            <div class="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
+              <button id="btn-download-png" type="button" class="w-full border border-red-500 bg-red-600 px-6 py-3 text-center text-xs font-black text-white hover:bg-red-700 transition sm:w-48">
+                유튜브 ID 카드 저장 ↓
+              </button>
+              <button id="btn-copy-result" type="button" class="w-full border border-white bg-white px-6 py-3 text-center text-xs font-black text-neutral-950 hover:bg-neutral-200 transition sm:w-48">
+                내 결과 문구 복사
+              </button>
+            </div>
+          </div>
+
+          <div id="res-twist-banner" class="mt-6 hidden border-t border-neutral-800 pt-5 text-left text-sm text-neutral-200"></div>
         </div>
 
-        <div id="res-twist-banner" class="mt-6 hidden border-t border-neutral-800 pt-5 text-left text-sm text-neutral-200"></div>
+        <!-- 나란히 비교 뷰 (기존 카드 vs 새 카드) -->
+        <div id="hero-compare-grid" class="hidden grid gap-4 md:grid-cols-2"></div>
       </div>
 
       <!-- 친구 궁합 비교 결과 카드 (공유 링크로 접속 후 내 분석 완료 시 표시) -->
@@ -1064,6 +1082,204 @@
           : `${nightPrefix}${base.role}`;
       }
       return { resumeDept, actualRole };
+    }
+
+    // =========================================================================
+    // 1.5 Interest-First Nickname Resolver (Search -> Diverse Watch -> Survey)
+    // =========================================================================
+    const INTEREST_SUB_RULES = {
+      "스포츠": [
+        { nickname: "야구 기록 덕후", propEmoji: "⚾", tags: ["#야구덕후", "#경기하이라이트"], oneLiner: "야구 경기 하이라이트와 선수 기록, 팀 소식을 꾸준히 챙겨 보는 진성 야구 팬이에요.", keywords: ["야구", "kbo", "크보", "mlb", "투수", "타자", "홈런", "안타", "이닝", "이글스", "타이거즈", "라이온즈", "트윈스", "자이언츠", "베이스볼", "시범경기", "포스트시즌", "피칭", "투구"] },
+        { nickname: "축구 전술 덕후", propEmoji: "⚽", tags: ["#축구덕후", "#해축러"], oneLiner: "리그 경기 하이라이트와 전술 분석, 선수 소식을 꼼꼼히 챙겨 보는 축구 팬이에요.", keywords: ["축구", "epl", "챔스", "챔피언스리그", "월드컵", "k리그", "손흥민", "맨유", "토트넘", "프리미어리그", "아스날", "레알", "바르셀로나", "득점"] },
+        { nickname: "코트 하이라이트 덕후", propEmoji: "🏀", tags: ["#농구덕후", "#하이라이트"], oneLiner: "NBA·국내 농구 명장면과 선수 분석을 즐겨 보는 농구 팬이에요.", keywords: ["농구", "nba", "kbl", "g리그", "덩크", "3점슛", "코트", "가드"] },
+        { nickname: "운동 루틴 탐구가", propEmoji: "🏋️", tags: ["#운동루틴", "#헬스탐구"], oneLiner: "운동법과 식단, 격투기·피트니스 콘텐츠로 꾸준히 에너지를 챙기는 타입이에요.", keywords: ["헬스", "운동", "다이어트", "보디빌더", "바프", "근육", "체지방", "러닝", "ufc", "격투기", "하이록스", "피트니스"] }
+      ],
+      "예능·엔터": [
+        { nickname: "아이돌 무대 마스터", propEmoji: "🪄", tags: ["#아이돌무대", "#직캠수집"], oneLiner: "무대 직캠과 컴백 퍼포먼스, 팬 콘텐츠를 빠르게 챙겨 보는 K-POP 마스터예요.", keywords: ["아이돌", "직캠", "무대", "컴백", "kpop", "걸그룹", "보이그룹", "콘서트", "팬미팅", "에스파", "카리나", "방탄", "bts", "뉴진스", "블랙핑크", "아이브", "세븐틴", "엠카", "티저"] },
+        { nickname: "영화·드라마 정주행러", propEmoji: "🎬", tags: ["#영화리뷰", "#정주행러"], oneLiner: "영화 해석과 드라마 명장면, 작품 리뷰로 여운을 길게 즐기는 타입이에요.", keywords: ["영화", "드라마", "결말", "리뷰", "넷플릭스", "시리즈", "명장면", "감독", "배우"] },
+        { nickname: "애니·웹툰 정주행러", propEmoji: "🗯️", tags: ["#애니덕후", "#웹툰요약"], oneLiner: "애니메이션과 웹툰 스토리 해석, 명장면을 놓치지 않고 챙겨 보는 편이에요.", keywords: ["애니", "웹툰", "만화", "극장판", "원피스", "귀멸", "주술회전", "나루토", "성우", "스파이더맨"] }
+      ],
+      "IT·개발·AI": [
+        { nickname: "자격증 공부벌레", propEmoji: "📝", tags: ["#자격증준비", "#기출정복"], oneLiner: "자격증 필기·실기 기출문제와 핵심 강의를 찾아보며 목표를 향해 달리는 학습형이에요.", keywords: ["자격증", "실기", "필기", "기출", "정보처리", "정처기", "기사", "산업기사", "시나공", "기사퍼스트", "공부", "시험", "합격", "벼락치기", "강의", "운영체제", "데이터베이스", "해커스"] },
+        { nickname: "개발·AI 탐험가", propEmoji: "💻", tags: ["#개발탐구", "#AI트렌드"], oneLiner: "프로그래밍과 AI·최신 기술 트렌드를 직접 찾아보며 시야를 넓히는 탐험가예요.", keywords: ["코딩", "파이썬", "개발", "프로그래밍", "ai", "인공지능", "gpt", "지피티", "클로드", "깃허브", "리액트", "서버", "델파이", "리플릿", "하드웨어", "소프트웨어", "알고리즘"] }
+      ],
+      "게임·e스포츠": [
+        { nickname: "e스포츠 관전 마스터", propEmoji: "🏆", tags: ["#e스포츠", "#대회관전"], oneLiner: "프로 대회 경기와 팀 소식, 명장면 하이라이트를 챙겨 보는 진성 관전러예요.", keywords: ["lck", "msi", "롤드컵", "e스포츠", "대회", "결승", "티원", "젠지", "한화생명", "플레이오프", "승자조"] }
+      ],
+      "음악·플리": [
+        { nickname: "플레이리스트 큐레이터", propEmoji: "🎧", tags: ["#플리장인", "#노동요"], oneLiner: "작업·휴식 시간대에 맞는 플레이리스트와 재즈·노동요로 나만의 BGM을 채워요.", keywords: ["플레이리스트", "playlist", "노동요", "재즈", "jazz", "bgm", "로파이", "lofi", "topic", "모음"] }
+      ],
+      "음식·먹방": [
+        { nickname: "집밥·레시피 연구가", propEmoji: "🍳", tags: ["#레시피연구", "#요리덕후"], oneLiner: "따라 해보고 싶은 요리 레시피와 셰프의 조리 팁을 눈여겨보는 연구가예요.", keywords: ["요리", "레시피", "만들기", "셰프", "굽는 법", "베이킹", "조리"] }
+      ],
+      "인문·역사·교양": [
+        { nickname: "경제·재테크 분석가", propEmoji: "📈", tags: ["#재테크", "#경제인사이트"], oneLiner: "시장 흐름과 투자·환율·자산관리 정보를 챙겨 보며 미래를 준비하는 분석가예요.", keywords: ["주식", "투자", "재테크", "환율", "부동산", "경제", "etf", "나스닥", "코인", "부업", "금리", "자산"] },
+        { nickname: "시사·이슈 트래커", propEmoji: "📰", tags: ["#시사이슈", "#세상읽기"], oneLiner: "사회 현안과 뉴스·글로벌 이슈를 빠르게 짚어보는 시사 트래커예요.", keywords: ["뉴스", "정치", "시사", "선거", "대통령", "이슈", "사건", "사회", "논란", "외교"] }
+      ]
+    };
+
+    const INTEREST_DEFAULT_MAP = {
+      "스포츠": { nickname: "스포츠 하이라이트 덕후", propEmoji: "🏆", tags: ["#스포츠덕후", "#하이라이트"], oneLiner: "경기 명장면과 선수 소식, 분석 콘텐츠를 꾸준히 챙겨 보는 스포츠 팬이에요." },
+      "예능·엔터": { nickname: "예능·도파민 수집가", propEmoji: "🍿", tags: ["#예능덕후", "#킬링타임"], oneLiner: "재치 있는 토크와 예능, 트렌디한 엔터 콘텐츠로 기분을 전환하는 타입이에요." },
+      "IT·개발·AI": { nickname: "테크·지식 탐험가", propEmoji: "💻", tags: ["#테크탐구", "#IT인사이트"], oneLiner: "최신 IT 기기와 소프트웨어, 기술 트렌드를 발 빠르게 탐색하는 편이에요." },
+      "게임·e스포츠": { nickname: "게임 공략·플레이 덕후", propEmoji: "🎮", tags: ["#겜덕후", "#플레이탐구"], oneLiner: "게임 공략과 패치 소식, 고수들의 플레이 영상을 즐겨 보는 게이머예요." },
+      "음악·플리": { nickname: "음악·라이브 수집가", propEmoji: "🎧", tags: ["#음악수집", "#귀호강러"], oneLiner: "좋은 음원과 라이브 무대, 취향 저격 플레이리스트를 자주 찾아 듣는 타입이에요." },
+      "음식·먹방": { nickname: "맛집·먹방 탐험가", propEmoji: "🍜", tags: ["#맛집탐방", "#밥친구필수"], oneLiner: "전국 맛집 투어와 먹방, 미식 리뷰로 눈과 입이 즐거운 콘텐츠를 선호해요." },
+      "인문·역사·교양": { nickname: "교양·다큐 탐구자", propEmoji: "📚", tags: ["#교양탐구", "#다큐수집"], oneLiner: "인문·역사·심리·다큐멘터리처럼 생각을 넓혀주는 깊이 있는 주제를 좋아해요." },
+      "뉴스·시사": { nickname: "시사·이슈 트래커", propEmoji: "📰", tags: ["#시사이슈", "#세상읽기"], oneLiner: "사회 현안과 뉴스·글로벌 이슈를 빠르게 짚어보는 시사 트래커예요." },
+      "경제·투자": { nickname: "경제·재테크 분석가", propEmoji: "📈", tags: ["#재테크", "#경제인사이트"], oneLiner: "시장 흐름과 투자·재테크 인사이트를 꾸준히 챙기는 분석가예요." },
+      "자기계발·공부": { nickname: "자격증 공부벌레", propEmoji: "📝", tags: ["#자기계발", "#공부루틴"], oneLiner: "배움과 성장, 목표 달성을 위한 학습·루틴 콘텐츠를 자주 찾아보는 타입이에요." }
+    };
+
+    function hasFinalConsonantKo(str) {
+      if (!str) return false;
+      const last = str.trim().charCodeAt(str.trim().length - 1);
+      if (last < 0xAC00 || last > 0xD7A3) return false;
+      return (last - 0xAC00) % 28 !== 0;
+    }
+
+    function pickInterestProfile(topic, textsWithWeights) {
+      const subRules = INTEREST_SUB_RULES[topic] || [];
+      const totalWeight = Math.max(1, textsWithWeights.reduce((s, x) => s + (x.weight || 1), 0));
+      let bestSub = null;
+      let bestWeight = 0;
+
+      for (const rule of subRules) {
+        let matchedWeight = 0;
+        for (const item of textsWithWeights) {
+          const lower = String(item.text || "").toLowerCase();
+          if (rule.keywords.some((kw) => lower.includes(kw))) {
+            matchedWeight += (item.weight || 1);
+          }
+        }
+        const ratio = matchedWeight / totalWeight;
+        if (matchedWeight >= 2 && ratio >= 0.35 && matchedWeight > bestWeight) {
+          bestWeight = matchedWeight;
+          bestSub = rule;
+        }
+      }
+      if (bestSub) return bestSub;
+      return INTEREST_DEFAULT_MAP[topic] || {
+        nickname: `${topic} 탐구가`,
+        propEmoji: "✨",
+        tags: [`#${topic.replace(/[^0-9a-zA-Z가-힣]/g, "")}`],
+        oneLiner: `${topic} 분야 콘텐츠에 뚜렷한 관심을 보이는 시청자예요.`
+      };
+    }
+
+    function buildViewingStylePhrase(scores, hasFormatConfirmed) {
+      const intentVal = scores?.intent ?? 50;
+      const concVal = scores?.concentration ?? 50;
+      const depthVal = scores?.depth;
+      const parts = [];
+      if (intentVal >= 55) parts.push("직접 찾아보는 편");
+      else if (intentVal <= 45) parts.push("추천 따라 보는 편");
+      else if (concVal >= 55) parts.push("한 우물 깊게 파는 편");
+      else parts.push("골고루 탐색하는 편");
+
+      if (hasFormatConfirmed && depthVal !== null && depthVal !== undefined) {
+        if (depthVal >= 60) parts.push("긴 호흡 선호");
+        else if (depthVal <= 40) parts.push("짧은 호흡 선호");
+      }
+      return parts.join(" · ");
+    }
+
+    function filterFormatClaimTags(tags, allowFormatTags) {
+      if (allowFormatTags) return tags;
+      const formatRe = /(롱폼|쇼츠|숏폼|긴영상|짧은영상)/;
+      return (tags || []).filter((t) => !formatRe.test(String(t)));
+    }
+
+    function resolveInterestCardIdentity(idInfo, fc) {
+      const hasFormatConfirmed = !fc || Boolean(fc.formatCounts?.hasStrictFormat);
+      const habitSource = idInfo.status === "actual_strict" ? "실제 기록 기반" : "설문 기반";
+      const habitPhrase = buildViewingStylePhrase(idInfo.scores, hasFormatConfirmed);
+      const viewingStyleLine = `보는 방식 · ${habitPhrase} (${habitSource})`;
+
+      const concreteWatchTop = (fc?.threeSignals?.overallWatchInterests || [])
+        .find((x) => x.name && x.name !== "일상·기타" && x.name !== "쇼츠(제외)") || null;
+
+      // 1순위: 검색 기록 기반 (반복된 뚜렷한 검색 관심사)
+      const searchGroups = fc?.threeSignals?.searchInterest?.groups || [];
+      const searchClassifiedTotal = fc?.threeSignals?.searchInterest?.classifiedCount || 0;
+      const topSearchGroup = searchGroups.find((g) => g.topic && g.topic !== "일상·기타") || null;
+
+      if (
+        fc &&
+        topSearchGroup &&
+        topSearchGroup.totalCount >= 2 &&
+        (topSearchGroup.totalCount >= 3 || (topSearchGroup.totalCount / Math.max(1, searchClassifiedTotal)) >= 0.25)
+      ) {
+        const searchSamples = (topSearchGroup.items || []).map((it) => ({ text: it.kw, weight: it.cnt || 1 }));
+        const profile = pickInterestProfile(topSearchGroup.topic, searchSamples);
+        let watchDiffLine = null;
+        if (concreteWatchTop && concreteWatchTop.name !== topSearchGroup.topic) {
+          const josa = hasFinalConsonantKo(concreteWatchTop.name) ? "이" : "가";
+          watchDiffLine = `시청 기록에서는 ${concreteWatchTop.name}${josa} 가장 자주 나왔어요.`;
+        }
+        const safeTags = filterFormatClaimTags(
+          [...profile.tags, ...(idInfo.persona?.tags || []).slice(0, 2)],
+          hasFormatConfirmed
+        );
+        return {
+          basisType: "search",
+          basisBadge: "검색 기록 기반",
+          topic: topSearchGroup.topic,
+          nickname: profile.nickname,
+          propEmoji: profile.propEmoji,
+          oneLiner: profile.oneLiner,
+          tags: Array.from(new Set(safeTags)).slice(0, 4),
+          viewingStyleLine,
+          watchDiffLine
+        };
+      }
+
+      // 2순위: 시청 기록 기반 (단일 영상 반복 제외: 고유 영상 3개 이상 & 비중 20% 이상 & 다중일 또는 고유 영상 5개 이상)
+      if (fc && concreteWatchTop) {
+        const uniqVids = concreteWatchTop.uniqueVideos || 0;
+        const watchDays = concreteWatchTop.days || 0;
+        const meetsDiversity = uniqVids >= 3 && (watchDays >= 2 || uniqVids >= 5);
+        if (concreteWatchTop.pct >= 20 && meetsDiversity) {
+          const watchSamples = (concreteWatchTop.sampleTitles || []).map((t) => ({ text: t, weight: 1 }));
+          const profile = pickInterestProfile(concreteWatchTop.name, watchSamples);
+          const safeTags = filterFormatClaimTags(
+            [...profile.tags, ...(idInfo.persona?.tags || []).slice(0, 2)],
+            hasFormatConfirmed
+          );
+          return {
+            basisType: "watch",
+            basisBadge: "시청 기록 기반",
+            topic: concreteWatchTop.name,
+            nickname: profile.nickname,
+            propEmoji: profile.propEmoji,
+            oneLiner: profile.oneLiner,
+            tags: Array.from(new Set(safeTags)).slice(0, 4),
+            viewingStyleLine,
+            watchDiffLine: null
+          };
+        }
+      }
+
+      // 3순위: 설문 기반 (근거 부족 시 기존 설문 유형 별명 사용, 형식 미확인 시 롱폼파/쇼츠파 태그 제거)
+      const fallbackName = idInfo.isPending ? "유형 판정 보류" : (idInfo.persona?.name || "유튜브 탐험가");
+      const fallbackOneLiner = idInfo.isPending
+        ? "Takeout 기록에서 뚜렷한 관심 주제나 영상 형식을 판별하기 어려워 기본 안내를 표시했어요."
+        : (idInfo.persona?.oneLiner || "");
+      const fallbackTags = idInfo.isPending
+        ? ["#유형판정보류", "#전체시청기준"]
+        : filterFormatClaimTags(idInfo.persona?.tags || [], hasFormatConfirmed);
+
+      return {
+        basisType: "survey",
+        basisBadge: "설문 기반",
+        topic: null,
+        nickname: fallbackName,
+        propEmoji: null,
+        oneLiner: fallbackOneLiner,
+        tags: fallbackTags.length ? fallbackTags : ["#설문기반"],
+        viewingStyleLine,
+        watchDiffLine: null
+      };
     }
 
     const CHAR_IMG_BASE = "https://raw.githubusercontent.com/tjrghks0823456-rgb/code/main/projects/unbelievable/frontend/public/characters/";
@@ -2131,12 +2347,25 @@
       const repeatedShortPct = watchCount > 0 ? Math.round((repeatedShorts / watchCount) * 1000) / 10 : 0;
       const stimulusPct = watchCount > 0 ? Math.round((stimulusHits / watchCount) * 1000) / 10 : 0;
 
-      // Drift & Rewatch (반복 시청은 반드시 영상 ID 기준으로만 집계)
+      // Drift & Rewatch (반복 시청은 반드시 영상 ID 기준으로만 집계) + 주제별 고유 영상/제목 다양성 추적
       const videoVisitMap = {};
+      const topicUniqueVideosMap = {};
+      const topicWatchTextsMap = {};
       let rewatchHits = 0;
       const timed = [];
       for (const w of watchEvents) {
         const vid = extractYoutubeVideoId(w.title_url);
+        const uniqueKey = vid || (w.title || "").trim();
+        if (w.topic && uniqueKey) {
+          if (!topicUniqueVideosMap[w.topic]) topicUniqueVideosMap[w.topic] = new Set();
+          topicUniqueVideosMap[w.topic].add(uniqueKey);
+        }
+        if (w.topic && w.title) {
+          if (!topicWatchTextsMap[w.topic]) topicWatchTextsMap[w.topic] = [];
+          if (topicWatchTextsMap[w.topic].length < 40) {
+            topicWatchTextsMap[w.topic].push(`${w.channel_name || ""} ${w.title}`.trim());
+          }
+        }
         if (vid) {
           if (videoVisitMap[vid]) {
             videoVisitMap[vid].count += 1;
@@ -2358,8 +2587,15 @@
       const totalAllWatchTopics = Math.max(1, Object.values(consTopics).reduce((a, b) => a + b, 0));
       const overallWatchInterests = Object.entries(consTopics)
         .sort((a, b) => b[1] - a[1])
-        .slice(0, 4)
-        .map(([name, c]) => ({ name, count: c, pct: Math.round((c / totalAllWatchTopics) * 100), days: topicDaysMap[name]?.size || 0 }));
+        .slice(0, 6)
+        .map(([name, c]) => ({
+          name,
+          count: c,
+          pct: Math.round((c / totalAllWatchTopics) * 100),
+          days: topicDaysMap[name]?.size || 0,
+          uniqueVideos: topicUniqueVideosMap[name]?.size || 0,
+          sampleTitles: topicWatchTextsMap[name] || []
+        }));
       const concreteWatchInterest = overallWatchInterests.find((x) => x.name !== "일상·기타") || overallWatchInterests[0] || null;
       const concreteByDays = Object.entries(topicDaysMap)
         .filter(([tp]) => tp !== "일상·기타" && tp !== "쇼츠(제외)")
@@ -2997,6 +3233,7 @@
 
     let currentResultStep = 1;
     let takeoutPanelExpanded = false;
+    let cardPreviewMode = "interest"; // "interest" | "legacy" | "compare"
 
     function applyResultStep(step) {
       const hasData = Boolean(factCheck);
@@ -3061,57 +3298,200 @@
 
       const tC = formatAxisTendency("concentration", activeScores.concentration);
       const tI = formatAxisTendency("intent", activeScores.intent);
+      const interestId = resolveInterestCardIdentity(idInfo, factCheck);
 
-      let pCustom = null;
-      if (idInfo.isPending) {
-        document.getElementById("res-type-badge").textContent = "TYPE : 판정 보류";
-        document.getElementById("res-mode-badge").textContent = "유형 판정 보류 · 형식 판별 부족";
-        img.classList.add("hidden");
-        emoji.classList.remove("hidden");
-        emoji.textContent = "❓";
-        stickerEl.classList.add("hidden");
-        document.getElementById("res-persona-name").textContent = "유형 판정 보류";
-        document.getElementById("res-headline").textContent = `취향 편식도 ${tC.sideLabel} ${tC.pct}% · 시청 호흡 판별 부족 · 시청 주도권 ${tI.sideLabel} ${tI.pct}%`;
-        document.getElementById("res-job-badges").innerHTML = `
-          <span class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-neutral-300">판정 상태: <strong class="text-white">형식 판별 부족 · 설문 미완료</strong></span>
+      // Update comparison toggle button states
+      document.querySelectorAll(".card-mode-btn").forEach((btn) => {
+        const m = btn.getAttribute("data-card-mode");
+        const active = m === cardPreviewMode;
+        btn.className = active
+          ? "card-mode-btn border border-neutral-900 bg-neutral-900 px-3 py-1 font-black text-white transition"
+          : "card-mode-btn border border-neutral-300 bg-white px-3 py-1 font-bold text-neutral-700 hover:border-neutral-900 transition";
+      });
+
+      const singleCardEl = document.getElementById("hero-single-card");
+      const compareGridEl = document.getElementById("hero-compare-grid");
+      const basisBadgeEl = document.getElementById("res-basis-badge");
+      const modeBadgeEl = document.getElementById("res-mode-badge");
+      const watchDiffEl = document.getElementById("res-watch-diff");
+      const viewingStyleEl = document.getElementById("res-viewing-style");
+      const jobBadgesEl = document.getElementById("res-job-badges");
+
+      const legacyPCustom = idInfo.isPending
+        ? { displayName: "유형 판정 보류", tasteBadge: null, tasteEmoji: null, customOneLiner: "Takeout 기록에 영상 길이·형식 정보가 없어 시청 호흡과 캐릭터 유형 판정을 보류했어요. 아래 전체 시청 통계는 정상 확인할 수 있습니다.", customTags: ["#유형판정보류", "#전체시청기준"], customReview: "" }
+        : getPersonalizedPersona(persona, idInfo.status === "survey_fallback" ? null : factCheck);
+      const legacyJobInfo = idInfo.isPending
+        ? { resumeDept: "설문 미완료", actualRole: "형식 판별 부족" }
+        : computeJobIdentity(persona, idInfo.status === "survey_fallback" ? null : factCheck);
+
+      let pCustom = legacyPCustom;
+
+      if (cardPreviewMode === "compare") {
+        singleCardEl.classList.add("hidden");
+        compareGridEl.classList.remove("hidden");
+        const charImgHtml = idInfo.isPending
+          ? `<span class="text-5xl">❓</span>`
+          : `<img src="${CHAR_IMG_BASE}${persona.code}.jpg" alt="캐릭터" class="h-full w-full object-contain" onerror="this.style.display='none'" />`;
+        const propBadgeHtml = interestId.propEmoji
+          ? `<span class="absolute -bottom-2.5 -right-2.5 flex h-9 w-9 items-center justify-center border-2 border-neutral-950 bg-red-600 text-lg shadow">${interestId.propEmoji}</span>`
+          : "";
+        const legacyModeTxt = idInfo.isPending
+          ? "유형 판정 보류"
+          : (idInfo.status === "survey_only" ? "12문항 성향 테스트 결과 (설문 기반)" : idInfo.status === "survey_fallback" ? `Takeout 분석 · 유형은 ${idInfo.sourceTag}` : "실제 기록 기반");
+        compareGridEl.innerHTML = `
+          <div class="border-2 border-neutral-900 bg-neutral-900 p-5 text-white shadow-[4px_4px_0px_#525252] flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-700 pb-2.5">
+                <span class="font-mono text-[11px] font-black text-neutral-400">기존 카드 (보는 방식 중심)</span>
+                <span class="border border-neutral-600 bg-neutral-800 px-2 py-0.5 font-mono text-[10px] font-bold text-neutral-300">${legacyModeTxt}</span>
+              </div>
+              <div class="mt-4 flex justify-center">
+                <div class="relative flex h-36 w-36 items-center justify-center border border-neutral-700 bg-black p-1.5">
+                  ${charImgHtml}
+                </div>
+              </div>
+              <div class="mt-4 text-center">
+                <h3 class="text-xl font-black">${legacyPCustom.displayName}</h3>
+                <div class="mt-2 flex flex-wrap justify-center gap-1.5 font-mono text-[10px]">
+                  <span class="border border-neutral-600 bg-neutral-800 px-2 py-0.5 font-bold">${idInfo.sourceTag}</span>
+                  <span class="border border-neutral-700 bg-neutral-950 px-2 py-0.5 text-neutral-300">이력서(겉): ${legacyJobInfo.resumeDept}</span>
+                  <span class="border border-red-500/60 bg-red-600/15 px-2 py-0.5 text-red-300">실제 발령: ${legacyJobInfo.actualRole}</span>
+                </div>
+                <p class="mt-3 text-xs leading-relaxed text-neutral-300">${legacyPCustom.customOneLiner}</p>
+                <p class="mt-2 font-mono text-[11px] text-neutral-500">${legacyPCustom.customTags.join(" · ")}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-2 border-red-600 bg-neutral-950 p-5 text-white shadow-[4px_4px_0px_#dc2626] flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800 pb-2.5">
+                <span class="font-mono text-[11px] font-black text-red-400">새 카드 (관심 분야 중심)</span>
+                <span class="border border-red-500 bg-red-600/20 px-2.5 py-0.5 font-mono text-[10px] font-black text-red-300">${interestId.basisBadge}</span>
+              </div>
+              <div class="mt-4 flex justify-center">
+                <div class="relative flex h-36 w-36 items-center justify-center border-2 border-neutral-700 bg-black p-1.5 shadow-[4px_4px_0px_#dc2626]">
+                  ${charImgHtml}
+                  ${propBadgeHtml}
+                </div>
+              </div>
+              <div class="mt-4 text-center">
+                <h3 class="text-xl font-black text-white">${interestId.nickname}</h3>
+                ${interestId.watchDiffLine ? `<p class="mt-1.5 font-mono text-[11px] font-bold text-amber-300">${interestId.watchDiffLine}</p>` : ""}
+                <p class="mt-2 inline-block border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 font-mono text-[11px] font-bold text-neutral-200">${interestId.viewingStyleLine}</p>
+                <p class="mt-3 text-xs leading-relaxed text-neutral-200">${interestId.oneLiner}</p>
+                <p class="mt-2 font-mono text-[11px] text-neutral-400">${interestId.tags.join(" · ")}</p>
+              </div>
+            </div>
+          </div>
         `;
-        document.getElementById("res-oneliner").textContent = "Takeout 기록에 영상 길이·형식 정보가 없어 시청 호흡과 캐릭터 유형 판정을 보류했어요. 아래 전체 시청 통계는 정상 확인할 수 있습니다.";
-        document.getElementById("res-tags").textContent = "#유형판정보류 · #전체시청기준";
+      } else if (cardPreviewMode === "legacy") {
+        singleCardEl.classList.remove("hidden");
+        compareGridEl.classList.add("hidden");
+        basisBadgeEl.classList.add("hidden");
+        modeBadgeEl.classList.remove("hidden");
+        watchDiffEl.classList.add("hidden");
+        viewingStyleEl.classList.add("hidden");
+        jobBadgesEl.classList.remove("hidden");
+        jobBadgesEl.classList.add("flex");
+
+        if (idInfo.isPending) {
+          document.getElementById("res-type-badge").textContent = "TYPE : 판정 보류";
+          modeBadgeEl.textContent = "유형 판정 보류 · 형식 판별 부족";
+          img.classList.add("hidden");
+          emoji.classList.remove("hidden");
+          emoji.textContent = "❓";
+          stickerEl.classList.add("hidden");
+          document.getElementById("res-persona-name").textContent = "유형 판정 보류";
+          document.getElementById("res-headline").textContent = `취향 편식도 ${tC.sideLabel} ${tC.pct}% · 시청 호흡 판별 부족 · 시청 주도권 ${tI.sideLabel} ${tI.pct}%`;
+          jobBadgesEl.innerHTML = `<span class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-neutral-300">판정 상태: <strong class="text-white">형식 판별 부족 · 설문 미완료</strong></span>`;
+          document.getElementById("res-oneliner").textContent = legacyPCustom.customOneLiner;
+          document.getElementById("res-tags").textContent = legacyPCustom.customTags.join(" · ");
+        } else {
+          document.getElementById("res-type-badge").textContent = `TYPE : ${persona.code}`;
+          modeBadgeEl.textContent = idInfo.status === "survey_only"
+            ? "12문항 성향 테스트 결과 (설문 기반)"
+            : idInfo.status === "survey_fallback"
+            ? `Takeout 분석 · 유형은 ${idInfo.sourceTag}`
+            : factCheck.isTakeoutDeep
+            ? "Takeout 정밀 진단 (실제 기록 기반)"
+            : "Google 로그인 진단 (실제 기록 기반)";
+          img.classList.remove("hidden");
+          emoji.classList.add("hidden");
+          emoji.textContent = persona.emoji;
+          img.src = `${CHAR_IMG_BASE}${persona.code}.jpg`;
+          img.onerror = () => { img.classList.add("hidden"); emoji.classList.remove("hidden"); };
+          document.getElementById("res-persona-name").textContent = legacyPCustom.displayName;
+          const tD = formatAxisTendency("depth", activeScores.depth);
+          document.getElementById("res-headline").textContent = `${persona.emoji} ${persona.code} (${idInfo.sourceTag}) · ${tC.sideLabel} ${tC.pct}% · ${tD.sideLabel} ${tD.pct}% · ${tI.sideLabel} ${tI.pct}%`;
+          if (legacyPCustom.tasteEmoji) {
+            stickerEl.textContent = legacyPCustom.tasteEmoji;
+            stickerEl.classList.remove("hidden");
+          } else {
+            stickerEl.classList.add("hidden");
+          }
+          jobBadgesEl.innerHTML = `
+            <span class="border border-neutral-600 bg-neutral-900 px-2.5 py-1 font-bold text-white">${idInfo.sourceTag}</span>
+            ${legacyPCustom.tasteBadge ? `<span class="border border-amber-400/70 bg-amber-500/15 px-2.5 py-1 font-bold text-amber-300">${legacyPCustom.tasteBadge}</span>` : ""}
+            <span class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-neutral-300">이력서(겉): <strong class="text-white">${legacyJobInfo.resumeDept}</strong></span>
+            <span class="border border-red-500/70 bg-red-600/15 px-2.5 py-1 text-red-300">실제 발령: <strong class="text-white">${legacyJobInfo.actualRole}</strong></span>
+          `;
+          document.getElementById("res-oneliner").textContent = legacyPCustom.customOneLiner;
+          document.getElementById("res-tags").textContent = legacyPCustom.customTags.join(" · ");
+        }
       } else {
-        document.getElementById("res-type-badge").textContent = `TYPE : ${persona.code}`;
-        document.getElementById("res-mode-badge").textContent = idInfo.status === "survey_only"
-          ? "12문항 성향 테스트 결과 (설문 기반)"
-          : idInfo.status === "survey_fallback"
-          ? `Takeout 분석 · 유형은 ${idInfo.sourceTag}`
-          : factCheck.isTakeoutDeep
-          ? "Takeout 정밀 진단 (실제 기록 기반)"
-          : "Google 로그인 진단 (실제 기록 기반)";
+        // 기본: 새 카드 (관심 분야 중심 + 보는 방식 보조 표시 + 단일 근거 배지)
+        singleCardEl.classList.remove("hidden");
+        compareGridEl.classList.add("hidden");
+        basisBadgeEl.classList.remove("hidden");
+        modeBadgeEl.classList.add("hidden");
+        viewingStyleEl.classList.remove("hidden");
+        jobBadgesEl.classList.add("hidden");
+        jobBadgesEl.classList.remove("flex");
 
-        img.classList.remove("hidden");
-        emoji.classList.add("hidden");
-        emoji.textContent = persona.emoji;
-        img.src = `${CHAR_IMG_BASE}${persona.code}.jpg`;
-        img.onerror = () => { img.classList.add("hidden"); emoji.classList.remove("hidden"); };
+        basisBadgeEl.textContent = interestId.basisBadge;
+        basisBadgeEl.className = interestId.basisType === "search"
+          ? "border border-red-500 bg-red-600/25 px-3 py-1 font-black text-red-300"
+          : interestId.basisType === "watch"
+          ? "border border-amber-400 bg-amber-500/20 px-3 py-1 font-black text-amber-300"
+          : "border border-neutral-500 bg-neutral-800 px-3 py-1 font-black text-neutral-200";
 
-        pCustom = getPersonalizedPersona(persona, idInfo.status === "survey_fallback" ? null : factCheck);
-        document.getElementById("res-persona-name").textContent = pCustom.displayName;
-        const tD = formatAxisTendency("depth", activeScores.depth);
-        document.getElementById("res-headline").textContent = `${persona.emoji} ${persona.code} (${idInfo.sourceTag}) · ${tC.sideLabel} ${tC.pct}% · ${tD.sideLabel} ${tD.pct}% · ${tI.sideLabel} ${tI.pct}%`;
-        if (pCustom.tasteEmoji) {
-          stickerEl.textContent = pCustom.tasteEmoji;
+        if (idInfo.isPending) {
+          document.getElementById("res-type-badge").textContent = "TYPE : 판정 보류";
+          img.classList.add("hidden");
+          emoji.classList.remove("hidden");
+          emoji.textContent = interestId.propEmoji || "❓";
+        } else {
+          document.getElementById("res-type-badge").textContent = `TYPE : ${persona.code}`;
+          img.classList.remove("hidden");
+          emoji.classList.add("hidden");
+          emoji.textContent = persona.emoji;
+          img.src = `${CHAR_IMG_BASE}${persona.code}.jpg`;
+          img.onerror = () => { img.classList.add("hidden"); emoji.classList.remove("hidden"); };
+        }
+
+        if (interestId.propEmoji && !idInfo.isPending) {
+          stickerEl.textContent = interestId.propEmoji;
           stickerEl.classList.remove("hidden");
         } else {
           stickerEl.classList.add("hidden");
         }
-        const jobInfo = computeJobIdentity(persona, idInfo.status === "survey_fallback" ? null : factCheck);
-        document.getElementById("res-job-badges").innerHTML = `
-          <span class="border border-neutral-600 bg-neutral-900 px-2.5 py-1 font-bold text-white">${idInfo.sourceTag}</span>
-          ${pCustom.tasteBadge ? `<span class="border border-amber-400/70 bg-amber-500/15 px-2.5 py-1 font-bold text-amber-300">${pCustom.tasteBadge}</span>` : ""}
-          <span class="border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-neutral-300">이력서(겉): <strong class="text-white">${jobInfo.resumeDept}</strong></span>
-          <span class="border border-red-500/70 bg-red-600/15 px-2.5 py-1 text-red-300">실제 발령: <strong class="text-white">${jobInfo.actualRole}</strong></span>
-        `;
-        document.getElementById("res-oneliner").textContent = pCustom.customOneLiner;
-        document.getElementById("res-tags").textContent = pCustom.customTags.join(" · ");
+
+        document.getElementById("res-persona-name").textContent = interestId.nickname;
+        if (interestId.watchDiffLine) {
+          watchDiffEl.textContent = interestId.watchDiffLine;
+          watchDiffEl.classList.remove("hidden");
+        } else {
+          watchDiffEl.classList.add("hidden");
+        }
+        viewingStyleEl.textContent = interestId.viewingStyleLine;
+        const hasFmt = !factCheck || Boolean(factCheck.formatCounts?.hasStrictFormat);
+        const depthPart = hasFmt && activeScores.depth !== null && activeScores.depth !== undefined
+          ? ` · ${formatAxisTendency("depth", activeScores.depth).sideLabel} ${formatAxisTendency("depth", activeScores.depth).pct}%`
+          : "";
+        document.getElementById("res-headline").textContent = `${tC.sideLabel} ${tC.pct}%${depthPart} · ${tI.sideLabel} ${tI.pct}%`;
+        document.getElementById("res-oneliner").textContent = interestId.oneLiner;
+        document.getElementById("res-tags").textContent = interestId.tags.join(" · ");
       }
 
       // Twist banner (풍부한 반전 해석 코멘트 포함)
@@ -3785,13 +4165,15 @@
       ctx.lineWidth = 4;
       ctx.strokeRect(leftX, leftY, photoSize, photoSize);
 
-      const pCustom = idInfo.isPending ? { displayName: "유형 판정 보류", customOneLiner: p.oneLiner, customTags: p.tags, customReview: p.oneLiner, tasteBadge: "유형 판정 보류", tasteEmoji: "❓" } : getPersonalizedPersona(p, idInfo.status === "survey_fallback" ? null : factCheck);
-      if (pCustom.tasteBadge) {
+      const interestId = resolveInterestCardIdentity(idInfo, factCheck);
+      if (interestId.propEmoji) {
         ctx.fillStyle = "#DC2626";
-        ctx.fillRect(leftX + 10, leftY + photoSize - 44, photoSize - 20, 34);
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = `900 16px ${sans}`;
-        ctx.fillText(pCustom.tasteBadge, leftX + 22, leftY + photoSize - 21);
+        ctx.fillRect(leftX + photoSize - 64, leftY + photoSize - 64, 56, 56);
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(leftX + photoSize - 64, leftY + photoSize - 64, 56, 56);
+        ctx.font = `32px ${sans}`;
+        ctx.fillText(interestId.propEmoji, leftX + photoSize - 52, leftY + photoSize - 24);
       }
 
       // 유형 코드 박스 (사진 바로 아래)
@@ -3799,20 +4181,21 @@
       ctx.fillStyle = "#111111";
       ctx.fillRect(leftX, ly, leftW, 56);
       ctx.fillStyle = "#FFFFFF";
-      ctx.font = `900 26px ${mono}`;
-      ctx.fillText(`TYPE : ${p.code}`, leftX + 20, ly + 37);
+      ctx.font = `900 24px ${mono}`;
+      ctx.fillText(`TYPE : ${p.code}`, leftX + 16, ly + 37);
 
+      const basisShort = interestId.basisType === "search" ? "SEARCH" : interestId.basisType === "watch" ? "WATCH" : "SURVEY";
       ctx.fillStyle = "#DC2626";
-      ctx.fillRect(leftX + leftW - 110, ly + 10, 94, 36);
+      ctx.fillRect(leftX + leftW - 106, ly + 10, 92, 36);
       ctx.fillStyle = "#FFFFFF";
       ctx.font = `900 15px ${mono}`;
-      ctx.fillText(idInfo.isPending ? "PENDING" : (idInfo.status === "actual_strict" ? "VERIFIED" : "SURVEY"), leftX + leftW - 100, ly + 34);
+      ctx.fillText(basisShort, leftX + leftW - 92, ly + 34);
 
       // 태그 & 궁합 요약 (좌측 하단)
       ly += 82;
       ctx.fillStyle = "#525252";
-      ctx.font = `700 17px ${mono}`;
-      ctx.fillText(pCustom.customTags.slice(0, 3).join(" "), leftX, ly);
+      ctx.font = `700 16px ${mono}`;
+      ctx.fillText(interestId.tags.slice(0, 3).join(" "), leftX, ly);
 
       ly += 32;
       const best = PERSONA_CATALOG[p.bestMatch.code];
@@ -3835,43 +4218,43 @@
       ctx.lineTo(divX, cardY + cardH - 36);
       ctx.stroke();
 
-      // 우측 영역 (유형명 + 3축 스펙 + 최애 채널 TOP 3 + 나에 대한 리뷰)
+      // 우측 영역 (근거 배지 + 관심 분야 별명 + 보는 방식 보조 줄 + 3축 스펙 + 최애 채널 TOP 3)
       const rightX = divX + 38;
       const rightW = cardX + cardW - 40 - rightX;
       let ry = leftY + 34;
 
       ctx.fillStyle = "#DC2626";
       ctx.font = `900 16px ${mono}`;
-      ctx.fillText(twist ? twist.text : `${idInfo.sourceTag} · YOUTUBE MEDIA IDENTITY`, rightX, ry);
+      ctx.fillText(`[${interestId.basisBadge}] · ${twist ? twist.text : "YOUTUBE INTEREST IDENTITY"}`, rightX, ry);
 
       ry += 46;
-      const jobInfo = idInfo.isPending ? { resumeDept: "설문 미완료", actualRole: "형식 판별 부족" } : computeJobIdentity(p, idInfo.status === "survey_fallback" ? null : factCheck);
       ctx.fillStyle = "#111111";
       ctx.font = `900 38px ${sans}`;
-      ctx.fillText(`${pCustom.tasteEmoji || p.emoji} ${pCustom.displayName}`, rightX, ry);
+      ctx.fillText(`${interestId.propEmoji || p.emoji} ${interestId.nickname}`, rightX, ry);
 
-      ry += 24;
+      ry += 22;
       ctx.fillStyle = "#F5F5F5";
       ctx.fillRect(rightX, ry, rightW, 38);
       ctx.strokeStyle = "#E5E5E5";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(rightX, ry, rightW, 38);
-      ctx.fillStyle = "#525252";
-      ctx.font = `700 16px ${sans}`;
-      ctx.fillText(`이력서(겉): ${jobInfo.resumeDept}`, rightX + 14, ry + 25);
-      ctx.fillStyle = "#DC2626";
-      ctx.font = `900 16px ${sans}`;
-      const actTxt = `실제 발령: ${jobInfo.actualRole}`;
-      const actW = ctx.measureText(actTxt).width;
-      ctx.fillText(actTxt, rightX + rightW - 14 - actW, ry + 25);
+      ctx.fillStyle = "#171717";
+      ctx.font = `800 16px ${sans}`;
+      ctx.fillText(interestId.viewingStyleLine, rightX + 14, ry + 25);
 
-      ry += 62;
+      ry += 56;
+      if (interestId.watchDiffLine) {
+        ctx.fillStyle = "#B45309";
+        ctx.font = `800 16px ${sans}`;
+        ctx.fillText(interestId.watchDiffLine, rightX, ry);
+        ry += 26;
+      }
       ctx.fillStyle = "#404040";
-      ctx.font = `600 19px ${sans}`;
-      const oneLines = wrapCanvasLines(ctx, pCustom.customOneLiner, rightW);
+      ctx.font = `600 18px ${sans}`;
+      const oneLines = wrapCanvasLines(ctx, interestId.oneLiner, rightW);
       oneLines.slice(0, 1).forEach((line) => {
         ctx.fillText(line, rightX, ry);
-        ry += 26;
+        ry += 24;
       });
 
       ry += 12;
@@ -3975,7 +4358,7 @@
 
       ctx.fillStyle = "#171717";
       ctx.font = `600 18px ${sans}`;
-      const revLines = wrapCanvasLines(ctx, pCustom.customReview, rightW - 36);
+      const revLines = wrapCanvasLines(ctx, interestId.oneLiner + (idInfo.isPending ? "" : ` ${p.habitStory || ""}`), rightW - 36);
       revLines.slice(0, 3).forEach((line, idx) => {
         ctx.fillText(line, rightX + 20, revY + 58 + idx * 26);
       });
@@ -4070,11 +4453,12 @@
         ? Math.round((longCnt / totalFmt) * 100)
         : -1;
       const shortsPct = longPct >= 0 ? (100 - longPct) : -1;
+      const interestId = resolveInterestCardIdentity(idInfo, fc);
       return {
         share_id: shareIdOverride || ("m_" + Math.random().toString(36).slice(2, 9)),
         user_key: getOrCreateUserKey(),
         persona_code: idInfo.isPending ? "PENDING" : idInfo.persona.code,
-        persona_name: idInfo.isPending ? "유형 판정 보류" : `${idInfo.persona.name} (${idInfo.sourceTag})`,
+        persona_name: `${interestId.nickname} (${interestId.basisBadge})`,
         long_pct: longPct,
         shorts_pct: shortsPct,
         total_watch: fc?.totalWatch || 0,
@@ -4084,7 +4468,11 @@
         scores: {
           concentration: activeScores.concentration !== null ? Math.round(activeScores.concentration) : null,
           depth: activeScores.depth !== null ? Math.round(activeScores.depth) : null,
-          intent: activeScores.intent !== null ? Math.round(activeScores.intent) : null
+          intent: activeScores.intent !== null ? Math.round(activeScores.intent) : null,
+          interest_nickname: interestId.nickname,
+          basis_badge: interestId.basisBadge,
+          viewing_style: interestId.viewingStyleLine,
+          watch_diff: interestId.watchDiffLine || null
         }
       };
     }
@@ -4638,11 +5026,24 @@
         applyResultStep(currentResultStep);
       });
       document.getElementById("btn-download-png").addEventListener("click", downloadIdCardPng);
+      // Card preview mode toggle (새 카드 / 기존 카드 / 나란히 비교)
+      document.querySelectorAll(".card-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          cardPreviewMode = btn.getAttribute("data-card-mode") || "interest";
+          renderResult();
+        });
+      });
+
       document.getElementById("btn-copy-result").addEventListener("click", async () => {
         const idInfo = resolveDisplayIdentity();
-        const text = idInfo.isPending
-          ? `내 유튜브 리포트: 유형 판정 보류 (형식 판별 부족 · 전체 시청 기준)\n"남들 앞에서는 갓생 채널만 보는 척해도, 내 유튜브 알고리즘은 다 알고 있어요."`
-          : `${idInfo.persona.shareText} [${idInfo.sourceTag}]\n"남들 앞에서는 갓생 채널만 보는 척해도, 내 유튜브 알고리즘은 다 알고 있어요."`;
+        const interestId = resolveInterestCardIdentity(idInfo, factCheck);
+        const lines = [
+          `내 유튜브 별명: ${interestId.propEmoji ? `${interestId.propEmoji} ` : ""}${interestId.nickname} [${interestId.basisBadge}]`,
+          interestId.viewingStyleLine
+        ];
+        if (interestId.watchDiffLine) lines.push(interestId.watchDiffLine);
+        lines.push(`"${interestId.oneLiner}"`);
+        const text = lines.join("\n");
         try {
           if (navigator.clipboard) await navigator.clipboard.writeText(text);
           else throw new Error("fallback");
