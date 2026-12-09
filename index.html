@@ -1128,6 +1128,9 @@
       "인문·역사·교양": { nickname: "교양·다큐 탐구자", propEmoji: "📚", tags: ["#교양탐구", "#다큐수집"], oneLiner: "인문·역사·심리·다큐멘터리처럼 생각을 넓혀주는 깊이 있는 주제를 좋아해요." },
       "뉴스·시사": { nickname: "시사·이슈 트래커", propEmoji: "📰", tags: ["#시사이슈", "#세상읽기"], oneLiner: "사회 현안과 뉴스·글로벌 이슈를 빠르게 짚어보는 시사 트래커예요." },
       "경제·투자": { nickname: "경제·재테크 분석가", propEmoji: "📈", tags: ["#재테크", "#경제인사이트"], oneLiner: "시장 흐름과 투자·재테크 인사이트를 꾸준히 챙기는 분석가예요." },
+      "경제·재테크": { nickname: "경제·재테크 분석가", propEmoji: "📈", tags: ["#재테크", "#경제인사이트"], oneLiner: "시장 흐름과 투자·재테크 인사이트를 꾸준히 챙기는 분석가예요." },
+      "공부·자격증": { nickname: "자격증 공부벌레", propEmoji: "📝", tags: ["#자격증준비", "#공부루틴"], oneLiner: "자격증·시험 기출과 핵심 강의를 찾아보며 목표를 향해 달리는 학습형이에요." },
+      "과학·기술": { nickname: "과학·원리 탐구가", propEmoji: "🔬", tags: ["#과학탐구", "#지식호기심"], oneLiner: "과학 원리와 우주·공학·기술의 작동 방식을 파고드는 호기심 탐구가예요." },
       "자기계발·공부": { nickname: "자격증 공부벌레", propEmoji: "📝", tags: ["#자기계발", "#공부루틴"], oneLiner: "배움과 성장, 목표 달성을 위한 학습·루틴 콘텐츠를 자주 찾아보는 타입이에요." }
     };
 
@@ -1234,14 +1237,22 @@
         };
       }
 
-      // 2순위: 시청 기록 기반 (단일 영상 반복 제외: 고유 영상 3개 이상 & 비중 20% 이상 & 다중일 또는 고유 영상 5개 이상)
-      if (fc && concreteWatchTop) {
-        const uniqVids = concreteWatchTop.uniqueVideos || 0;
-        const watchDays = concreteWatchTop.days || 0;
-        const meetsDiversity = uniqVids >= 3 && (watchDays >= 2 || uniqVids >= 5);
-        if (concreteWatchTop.pct >= 20 && meetsDiversity) {
-          const watchSamples = (concreteWatchTop.sampleTitles || []).map((t) => ({ text: t, weight: 1 }));
-          const profile = pickInterestProfile(concreteWatchTop.name, watchSamples);
+      // 2순위: 시청 기록 기반 (단일 영상 반복 제외: 고유 영상 3개 이상 & 다중일 또는 고유 영상 5개 이상, 일상·기타 제외 비중 기준)
+      if (fc) {
+        const concreteWatchList = (fc.threeSignals?.overallWatchInterests || [])
+          .filter((x) => x.name && x.name !== "일상·기타" && x.name !== "쇼츠(제외)");
+        const concreteWatchTotal = Math.max(1, concreteWatchList.reduce((s, x) => s + (x.count || 0), 0));
+        const qualifiedWatchTop = concreteWatchList.find((x) => {
+          const uniqVids = x.uniqueVideos || 0;
+          const watchDays = x.days || 0;
+          const concretePct = Math.round(((x.count || 0) / concreteWatchTotal) * 100);
+          const meetsDiversity = uniqVids >= 3 && (watchDays >= 2 || uniqVids >= 5);
+          return meetsDiversity && (concretePct >= 18 || uniqVids >= 5);
+        }) || null;
+
+        if (qualifiedWatchTop) {
+          const watchSamples = (qualifiedWatchTop.sampleTitles || []).map((t) => ({ text: t, weight: 1 }));
+          const profile = pickInterestProfile(qualifiedWatchTop.name, watchSamples);
           const safeTags = filterFormatClaimTags(
             [...profile.tags, ...(idInfo.persona?.tags || []).slice(0, 2)],
             hasFormatConfirmed
@@ -1249,7 +1260,7 @@
           return {
             basisType: "watch",
             basisBadge: "시청 기록 기반",
-            topic: concreteWatchTop.name,
+            topic: qualifiedWatchTop.name,
             nickname: profile.nickname,
             propEmoji: profile.propEmoji,
             oneLiner: profile.oneLiner,
