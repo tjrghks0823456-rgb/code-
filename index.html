@@ -1086,52 +1086,58 @@
 
     // =========================================================================
     // 1.5 Interest-First Nickname Resolver (Search -> Diverse Watch -> Survey)
+    //     Focus: 구체적인 반복 행동 별명 + 근거/반전 한 줄 (공부·스포츠·아이돌 우선 검증)
     // =========================================================================
     const INTEREST_SUB_RULES = {
-      "스포츠": [
-        { nickname: "야구 기록 덕후", propEmoji: "⚾", tags: ["#야구덕후", "#경기하이라이트"], oneLiner: "야구 경기 하이라이트와 선수 기록, 팀 소식을 꾸준히 챙겨 보는 진성 야구 팬이에요.", keywords: ["야구", "kbo", "크보", "mlb", "투수", "타자", "홈런", "안타", "이닝", "이글스", "타이거즈", "라이온즈", "트윈스", "자이언츠", "베이스볼", "시범경기", "포스트시즌", "피칭", "투구"] },
-        { nickname: "축구 전술 덕후", propEmoji: "⚽", tags: ["#축구덕후", "#해축러"], oneLiner: "리그 경기 하이라이트와 전술 분석, 선수 소식을 꼼꼼히 챙겨 보는 축구 팬이에요.", keywords: ["축구", "epl", "챔스", "챔피언스리그", "월드컵", "k리그", "손흥민", "맨유", "토트넘", "프리미어리그", "아스날", "레알", "바르셀로나", "득점"] },
-        { nickname: "코트 하이라이트 덕후", propEmoji: "🏀", tags: ["#농구덕후", "#하이라이트"], oneLiner: "NBA·국내 농구 명장면과 선수 분석을 즐겨 보는 농구 팬이에요.", keywords: ["농구", "nba", "kbl", "g리그", "덩크", "3점슛", "코트", "가드"] },
-        { nickname: "운동 루틴 탐구가", propEmoji: "🏋️", tags: ["#운동루틴", "#헬스탐구"], oneLiner: "운동법과 식단, 격투기·피트니스 콘텐츠로 꾸준히 에너지를 챙기는 타입이에요.", keywords: ["헬스", "운동", "다이어트", "보디빌더", "바프", "근육", "체지방", "러닝", "ufc", "격투기", "하이록스", "피트니스"] }
-      ],
-      "예능·엔터": [
-        { nickname: "아이돌 무대 마스터", propEmoji: "🪄", tags: ["#아이돌무대", "#직캠수집"], oneLiner: "무대 직캠과 컴백 퍼포먼스, 팬 콘텐츠를 빠르게 챙겨 보는 K-POP 마스터예요.", keywords: ["아이돌", "직캠", "무대", "컴백", "kpop", "걸그룹", "보이그룹", "콘서트", "팬미팅", "에스파", "카리나", "방탄", "bts", "뉴진스", "블랙핑크", "아이브", "세븐틴", "엠카", "티저"] },
-        { nickname: "영화·드라마 정주행러", propEmoji: "🎬", tags: ["#영화리뷰", "#정주행러"], oneLiner: "영화 해석과 드라마 명장면, 작품 리뷰로 여운을 길게 즐기는 타입이에요.", keywords: ["영화", "드라마", "결말", "리뷰", "넷플릭스", "시리즈", "명장면", "감독", "배우"] },
-        { nickname: "애니·웹툰 정주행러", propEmoji: "🗯️", tags: ["#애니덕후", "#웹툰요약"], oneLiner: "애니메이션과 웹툰 스토리 해석, 명장면을 놓치지 않고 챙겨 보는 편이에요.", keywords: ["애니", "웹툰", "만화", "극장판", "원피스", "귀멸", "주술회전", "나루토", "성우", "스파이더맨"] }
+      "공부·자격증": [
+        { nickname: "기출문제 수집가", actionLabel: "기출문제", propEmoji: "📝", tags: ["#기출문제", "#자격증준비"], keywords: ["기출", "기출문제", "모의고사", "실기", "필기", "문제풀이", "문제 풀이", "시험문제", "시나공", "기사퍼스트"] },
+        { nickname: "오답 해설 탐정", actionLabel: "오답·해설", propEmoji: "📝", tags: ["#오답해설", "#개념정리"], keywords: ["오답", "해설", "개념", "요약", "정리", "풀이", "강의", "특강"] }
       ],
       "IT·개발·AI": [
-        { nickname: "자격증 공부벌레", propEmoji: "📝", tags: ["#자격증준비", "#기출정복"], oneLiner: "자격증 필기·실기 기출문제와 핵심 강의를 찾아보며 목표를 향해 달리는 학습형이에요.", keywords: ["자격증", "실기", "필기", "기출", "정보처리", "정처기", "기사", "산업기사", "시나공", "기사퍼스트", "공부", "시험", "합격", "벼락치기", "강의", "운영체제", "데이터베이스", "해커스"] },
-        { nickname: "개발·AI 탐험가", propEmoji: "💻", tags: ["#개발탐구", "#AI트렌드"], oneLiner: "프로그래밍과 AI·최신 기술 트렌드를 직접 찾아보며 시야를 넓히는 탐험가예요.", keywords: ["코딩", "파이썬", "개발", "프로그래밍", "ai", "인공지능", "gpt", "지피티", "클로드", "깃허브", "리액트", "서버", "델파이", "리플릿", "하드웨어", "소프트웨어", "알고리즘"] }
+        { nickname: "기출문제 수집가", actionLabel: "기출문제", propEmoji: "📝", tags: ["#기출문제", "#자격증준비"], keywords: ["기출", "기출문제", "모의고사", "실기", "필기", "정보처리", "정처기", "산업기사", "시나공", "기사퍼스트"] },
+        { nickname: "오답 해설 탐정", actionLabel: "오답·해설", propEmoji: "📝", tags: ["#오답해설", "#개념정리"], keywords: ["오답", "해설", "개념", "운영체제", "데이터베이스", "해커스", "자격증"] },
+        { nickname: "개발·AI 탐험가", actionLabel: "개발·AI", propEmoji: "💻", tags: ["#개발탐구", "#AI트렌드"], keywords: ["코딩", "파이썬", "개발", "프로그래밍", "ai", "인공지능", "gpt", "지피티", "클로드", "깃허브", "리액트", "서버", "델파이", "리플릿", "하드웨어", "소프트웨어", "알고리즘"] }
       ],
-      "게임·e스포츠": [
-        { nickname: "e스포츠 관전 마스터", propEmoji: "🏆", tags: ["#e스포츠", "#대회관전"], oneLiner: "프로 대회 경기와 팀 소식, 명장면 하이라이트를 챙겨 보는 진성 관전러예요.", keywords: ["lck", "msi", "롤드컵", "e스포츠", "대회", "결승", "티원", "젠지", "한화생명", "플레이오프", "승자조"] }
+      "스포츠": [
+        { nickname: "투구폼 분석반", actionLabel: "투구폼·기록", propEmoji: "⚾", tags: ["#투구폼", "#기록분석"], keywords: ["투구폼", "투구", "피칭", "구속", "제구", "스윙", "기록", "타율", "방어율", "사이영상", "스탯", "전술", "분석"] },
+        { nickname: "경기 끝나도 야구 보는 사람", actionLabel: "야구", propEmoji: "⚾", tags: ["#야구덕후", "#경기하이라이트"], keywords: ["야구", "kbo", "크보", "mlb", "홈런", "안타", "이닝", "이글스", "한화", "타이거즈", "라이온즈", "트윈스", "자이언츠", "베이스볼", "포스트시즌", "플레이오프", "정규시즌", "투수", "타자", "이정후", "류현진", "오타니"] },
+        { nickname: "축구 전술 덕후", actionLabel: "축구", propEmoji: "⚽", tags: ["#축구덕후", "#경기하이라이트"], keywords: ["축구", "epl", "챔스", "챔피언스리그", "월드컵", "k리그", "손흥민", "맨유", "토트넘", "프리미어리그", "득점"] },
+        { nickname: "코트 하이라이트 덕후", actionLabel: "농구", propEmoji: "🏀", tags: ["#농구덕후", "#하이라이트"], keywords: ["농구", "nba", "kbl", "g리그", "덩크", "3점슛", "코트"] }
+      ],
+      "예능·엔터": [
+        { nickname: "직캠 아카이브 담당", actionLabel: "무대·직캠", propEmoji: "🪄", tags: ["#직캠", "#무대아카이브"], keywords: ["직캠", "무대", "퍼포먼스", "안무", "엠카", "인기가요", "뮤직뱅크", "연습영상", "fancam", "stage", "black mamba"] },
+        { nickname: "아이돌 무대 수집가", actionLabel: "아이돌 콘텐츠", propEmoji: "🪄", tags: ["#아이돌", "#케이팝"], keywords: ["아이돌", "걸그룹", "보이그룹", "kpop", "컴백", "팬미팅", "콘서트", "티저", "에스파", "카리나", "방탄", "bts", "뉴진스", "블랙핑크", "아이브", "세븐틴"] }
       ],
       "음악·플리": [
-        { nickname: "플레이리스트 큐레이터", propEmoji: "🎧", tags: ["#플리장인", "#노동요"], oneLiner: "작업·휴식 시간대에 맞는 플레이리스트와 재즈·노동요로 나만의 BGM을 채워요.", keywords: ["플레이리스트", "playlist", "노동요", "재즈", "jazz", "bgm", "로파이", "lofi", "topic", "모음"] }
+        { nickname: "직캠 아카이브 담당", actionLabel: "무대·직캠", propEmoji: "🪄", tags: ["#직캠", "#무대아카이브"], keywords: ["직캠", "무대", "퍼포먼스", "안무", "엠카", "fancam", "stage"] },
+        { nickname: "플레이리스트 큐레이터", actionLabel: "플레이리스트", propEmoji: "🎧", tags: ["#플리장인", "#노동요"], keywords: ["플레이리스트", "playlist", "노동요", "재즈", "jazz", "bgm", "로파이", "lofi", "topic", "모음"] }
+      ],
+      "게임·e스포츠": [
+        { nickname: "e스포츠 관전 마스터", actionLabel: "e스포츠 경기", propEmoji: "🏆", tags: ["#e스포츠", "#대회관전"], keywords: ["lck", "msi", "롤드컵", "e스포츠", "대회", "결승", "티원", "젠지", "한화생명", "플레이오프"] }
       ],
       "음식·먹방": [
-        { nickname: "집밥·레시피 연구가", propEmoji: "🍳", tags: ["#레시피연구", "#요리덕후"], oneLiner: "따라 해보고 싶은 요리 레시피와 셰프의 조리 팁을 눈여겨보는 연구가예요.", keywords: ["요리", "레시피", "만들기", "셰프", "굽는 법", "베이킹", "조리"] }
+        { nickname: "집밥·레시피 연구가", actionLabel: "요리 레시피", propEmoji: "🍳", tags: ["#레시피", "#요리"], keywords: ["요리", "레시피", "만들기", "셰프", "굽는 법", "베이킹"] }
       ],
       "인문·역사·교양": [
-        { nickname: "경제·재테크 분석가", propEmoji: "📈", tags: ["#재테크", "#경제인사이트"], oneLiner: "시장 흐름과 투자·환율·자산관리 정보를 챙겨 보며 미래를 준비하는 분석가예요.", keywords: ["주식", "투자", "재테크", "환율", "부동산", "경제", "etf", "나스닥", "코인", "부업", "금리", "자산"] },
-        { nickname: "시사·이슈 트래커", propEmoji: "📰", tags: ["#시사이슈", "#세상읽기"], oneLiner: "사회 현안과 뉴스·글로벌 이슈를 빠르게 짚어보는 시사 트래커예요.", keywords: ["뉴스", "정치", "시사", "선거", "대통령", "이슈", "사건", "사회", "논란", "외교"] }
+        { nickname: "경제·재테크 분석가", actionLabel: "경제·재테크", propEmoji: "📈", tags: ["#재테크", "#경제"], keywords: ["주식", "투자", "재테크", "환율", "부동산", "경제", "etf", "나스닥", "코인", "부업", "금리"] },
+        { nickname: "시사·이슈 트래커", actionLabel: "시사·이슈", propEmoji: "📰", tags: ["#시사이슈", "#뉴스"], keywords: ["뉴스", "정치", "시사", "선거", "대통령", "이슈", "사건", "사회", "논란", "외교"] }
       ]
     };
 
     const INTEREST_DEFAULT_MAP = {
-      "스포츠": { nickname: "스포츠 하이라이트 덕후", propEmoji: "🏆", tags: ["#스포츠덕후", "#하이라이트"], oneLiner: "경기 명장면과 선수 소식, 분석 콘텐츠를 꾸준히 챙겨 보는 스포츠 팬이에요." },
-      "예능·엔터": { nickname: "예능·도파민 수집가", propEmoji: "🍿", tags: ["#예능덕후", "#킬링타임"], oneLiner: "재치 있는 토크와 예능, 트렌디한 엔터 콘텐츠로 기분을 전환하는 타입이에요." },
-      "IT·개발·AI": { nickname: "테크·지식 탐험가", propEmoji: "💻", tags: ["#테크탐구", "#IT인사이트"], oneLiner: "최신 IT 기기와 소프트웨어, 기술 트렌드를 발 빠르게 탐색하는 편이에요." },
-      "게임·e스포츠": { nickname: "게임 공략·플레이 덕후", propEmoji: "🎮", tags: ["#겜덕후", "#플레이탐구"], oneLiner: "게임 공략과 패치 소식, 고수들의 플레이 영상을 즐겨 보는 게이머예요." },
-      "음악·플리": { nickname: "음악·라이브 수집가", propEmoji: "🎧", tags: ["#음악수집", "#귀호강러"], oneLiner: "좋은 음원과 라이브 무대, 취향 저격 플레이리스트를 자주 찾아 듣는 타입이에요." },
-      "음식·먹방": { nickname: "맛집·먹방 탐험가", propEmoji: "🍜", tags: ["#맛집탐방", "#밥친구필수"], oneLiner: "전국 맛집 투어와 먹방, 미식 리뷰로 눈과 입이 즐거운 콘텐츠를 선호해요." },
-      "인문·역사·교양": { nickname: "교양·다큐 탐구자", propEmoji: "📚", tags: ["#교양탐구", "#다큐수집"], oneLiner: "인문·역사·심리·다큐멘터리처럼 생각을 넓혀주는 깊이 있는 주제를 좋아해요." },
-      "뉴스·시사": { nickname: "시사·이슈 트래커", propEmoji: "📰", tags: ["#시사이슈", "#세상읽기"], oneLiner: "사회 현안과 뉴스·글로벌 이슈를 빠르게 짚어보는 시사 트래커예요." },
-      "경제·투자": { nickname: "경제·재테크 분석가", propEmoji: "📈", tags: ["#재테크", "#경제인사이트"], oneLiner: "시장 흐름과 투자·재테크 인사이트를 꾸준히 챙기는 분석가예요." },
-      "경제·재테크": { nickname: "경제·재테크 분석가", propEmoji: "📈", tags: ["#재테크", "#경제인사이트"], oneLiner: "시장 흐름과 투자·재테크 인사이트를 꾸준히 챙기는 분석가예요." },
-      "공부·자격증": { nickname: "자격증 공부벌레", propEmoji: "📝", tags: ["#자격증준비", "#공부루틴"], oneLiner: "자격증·시험 기출과 핵심 강의를 찾아보며 목표를 향해 달리는 학습형이에요." },
-      "과학·기술": { nickname: "과학·원리 탐구가", propEmoji: "🔬", tags: ["#과학탐구", "#지식호기심"], oneLiner: "과학 원리와 우주·공학·기술의 작동 방식을 파고드는 호기심 탐구가예요." },
-      "자기계발·공부": { nickname: "자격증 공부벌레", propEmoji: "📝", tags: ["#자기계발", "#공부루틴"], oneLiner: "배움과 성장, 목표 달성을 위한 학습·루틴 콘텐츠를 자주 찾아보는 타입이에요." }
+      "공부·자격증": { nickname: "공부 자료 수집가", actionLabel: "공부·자격증", propEmoji: "📝", tags: ["#공부자료", "#자격증"] },
+      "스포츠": { nickname: "스포츠 하이라이트 팬", actionLabel: "스포츠", propEmoji: "🏆", tags: ["#스포츠", "#하이라이트"] },
+      "예능·엔터": { nickname: "예능·엔터 수집가", actionLabel: "예능·엔터", propEmoji: "🍿", tags: ["#예능", "#엔터"] },
+      "IT·개발·AI": { nickname: "테크·지식 탐험가", actionLabel: "IT·개발·AI", propEmoji: "💻", tags: ["#테크", "#IT"] },
+      "게임·e스포츠": { nickname: "게임·플레이 덕후", actionLabel: "게임·e스포츠", propEmoji: "🎮", tags: ["#게임", "#플레이"] },
+      "음악·플리": { nickname: "음악·라이브 수집가", actionLabel: "음악·플리", propEmoji: "🎧", tags: ["#음악", "#플레이리스트"] },
+      "음식·먹방": { nickname: "맛집·먹방 탐험가", actionLabel: "음식·먹방", propEmoji: "🍜", tags: ["#맛집", "#먹방"] },
+      "인문·역사·교양": { nickname: "교양·다큐 탐구자", actionLabel: "인문·교양", propEmoji: "📚", tags: ["#교양", "#다큐"] },
+      "뉴스·시사": { nickname: "시사·이슈 트래커", actionLabel: "뉴스·시사", propEmoji: "📰", tags: ["#시사이슈", "#뉴스"] },
+      "경제·투자": { nickname: "경제·재테크 분석가", actionLabel: "경제·재테크", propEmoji: "📈", tags: ["#재테크", "#경제"] },
+      "경제·재테크": { nickname: "경제·재테크 분석가", actionLabel: "경제·재테크", propEmoji: "📈", tags: ["#재테크", "#경제"] },
+      "과학·기술": { nickname: "과학·원리 탐구가", actionLabel: "과학·기술", propEmoji: "🔬", tags: ["#과학", "#기술"] },
+      "자기계발·공부": { nickname: "공부 자료 수집가", actionLabel: "공부·자기계발", propEmoji: "📝", tags: ["#공부", "#자기계발"] }
     };
 
     function hasFinalConsonantKo(str) {
@@ -1139,6 +1145,14 @@
       const last = str.trim().charCodeAt(str.trim().length - 1);
       if (last < 0xAC00 || last > 0xD7A3) return false;
       return (last - 0xAC00) % 28 !== 0;
+    }
+
+    function josaIGa(str) {
+      return hasFinalConsonantKo(str) ? "이" : "가";
+    }
+
+    function josaEulReul(str) {
+      return hasFinalConsonantKo(str) ? "을" : "를";
     }
 
     function pickInterestProfile(topic, textsWithWeights) {
@@ -1163,10 +1177,10 @@
       }
       if (bestSub) return bestSub;
       return INTEREST_DEFAULT_MAP[topic] || {
-        nickname: `${topic} 탐구가`,
+        nickname: `${topic} 관심러`,
+        actionLabel: topic,
         propEmoji: "✨",
-        tags: [`#${topic.replace(/[^0-9a-zA-Z가-힣]/g, "")}`],
-        oneLiner: `${topic} 분야 콘텐츠에 뚜렷한 관심을 보이는 시청자예요.`
+        tags: [`#${topic.replace(/[^0-9a-zA-Z가-힣]/g, "")}`]
       };
     }
 
@@ -1223,11 +1237,19 @@
       ) {
         const searchSamples = (topSearchGroup.items || []).map((it) => ({ text: it.kw, weight: it.cnt || 1 }));
         const profile = pickInterestProfile(topSearchGroup.topic, searchSamples);
-        let watchDiffLine = null;
+        const actionLabel = profile.actionLabel || topSearchGroup.topic;
+
+        let evidenceLine = "";
+        let isTwist = false;
         if (concreteWatchTop && concreteWatchTop.name !== topSearchGroup.topic) {
-          const josa = hasFinalConsonantKo(concreteWatchTop.name) ? "이" : "가";
-          watchDiffLine = `시청 기록에서는 ${concreteWatchTop.name}${josa} 가장 자주 나왔어요.`;
+          isTwist = true;
+          evidenceLine = `검색창에서는 ${actionLabel}${josaEulReul(actionLabel)} 자주 찾았고, 시청 기록에서는 ${concreteWatchTop.name}${josaIGa(concreteWatchTop.name)} 가장 자주 나왔어요.`;
+        } else if (concreteWatchTop && concreteWatchTop.name === topSearchGroup.topic) {
+          evidenceLine = `찾아볼 때도, 실제로 볼 때도 ${actionLabel}${josaIGa(actionLabel)} 자주 등장했어요.`;
+        } else {
+          evidenceLine = `검색창에서 ${actionLabel}${josaEulReul(actionLabel)} 반복해서 찾아본 기록이 가장 뚜렷해요.`;
         }
+
         const safeTags = filterFormatClaimTags(
           [...profile.tags, ...(idInfo.persona?.tags || []).slice(0, 2)],
           hasFormatConfirmed
@@ -1238,10 +1260,12 @@
           topic: topSearchGroup.topic,
           nickname: profile.nickname,
           propEmoji: profile.propEmoji,
-          oneLiner: profile.oneLiner,
+          evidenceLine,
+          isTwist,
+          oneLiner: evidenceLine,
           tags: Array.from(new Set(safeTags)).slice(0, 4),
           viewingStyleLine,
-          watchDiffLine
+          watchDiffLine: evidenceLine
         };
       }
 
@@ -1259,6 +1283,12 @@
         if (qualifiedWatchTop) {
           const watchSamples = (qualifiedWatchTop.sampleTitles || []).map((t) => ({ text: t, weight: 1 }));
           const profile = pickInterestProfile(qualifiedWatchTop.name, watchSamples);
+          const actionLabel = profile.actionLabel || qualifiedWatchTop.name;
+          const uniqVids = qualifiedWatchTop.uniqueVideos || 0;
+          const watchDays = qualifiedWatchTop.days || 0;
+          const daysPrefix = watchDays >= 2 ? `${watchDays}일 동안 ` : "";
+          const evidenceLine = `시청 기록에서 ${daysPrefix}${actionLabel} 관련 영상 ${uniqVids}편을 챙겨 봤어요.`;
+
           const safeTags = filterFormatClaimTags(
             [...profile.tags, ...(idInfo.persona?.tags || []).slice(0, 2)],
             hasFormatConfirmed
@@ -1269,23 +1299,28 @@
             topic: qualifiedWatchTop.name,
             nickname: profile.nickname,
             propEmoji: profile.propEmoji,
-            oneLiner: profile.oneLiner,
+            evidenceLine,
+            isTwist: false,
+            oneLiner: evidenceLine,
             tags: Array.from(new Set(safeTags)).slice(0, 4),
             viewingStyleLine,
-            watchDiffLine: null
+            watchDiffLine: evidenceLine
           };
         }
       }
 
       // 3순위: 설문 기반 (단, 설문 미완료 + 형식 판별 부족으로 보류 상태면 '설문 기반'을 붙이지 않고 '판정 보류' 유지)
       if (isViewingPending) {
+        const pendingLine = "검색·시청 기록에서 반복된 관심 주제가 아직 뚜렷하지 않고 설문도 미완료 상태예요.";
         return {
           basisType: "pending",
           basisBadge: "판정 보류",
           topic: null,
           nickname: "유형 판정 보류",
           propEmoji: null,
-          oneLiner: "Takeout 기록에서 뚜렷한 관심 주제나 영상 형식을 판별하기 어렵고 설문도 아직 완료되지 않았어요.",
+          evidenceLine: pendingLine,
+          isTwist: false,
+          oneLiner: pendingLine,
           tags: ["#유형판정보류", "#전체시청기준"],
           viewingStyleLine,
           watchDiffLine: null
@@ -1293,7 +1328,7 @@
       }
 
       const fallbackName = idInfo.persona?.name || "유튜브 탐험가";
-      const fallbackOneLiner = idInfo.persona?.oneLiner || "";
+      const fallbackOneLiner = idInfo.persona?.oneLiner || "12문항 설문 응답을 바탕으로 정리한 결과예요.";
       const fallbackTags = filterFormatClaimTags(idInfo.persona?.tags || [], hasFormatConfirmed);
 
       return {
@@ -1302,6 +1337,8 @@
         topic: null,
         nickname: fallbackName,
         propEmoji: null,
+        evidenceLine: fallbackOneLiner,
+        isTwist: false,
         oneLiner: fallbackOneLiner,
         tags: fallbackTags.length ? fallbackTags : ["#설문기반"],
         viewingStyleLine,
@@ -3404,10 +3441,9 @@
               </div>
               <div class="mt-4 text-center">
                 <h3 class="text-xl font-black text-white">${interestId.nickname}</h3>
-                ${interestId.watchDiffLine ? `<p class="mt-1.5 font-mono text-[11px] font-bold text-amber-300">${interestId.watchDiffLine}</p>` : ""}
-                <p class="mt-2 inline-block border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 font-mono text-[11px] font-bold text-neutral-200">${interestId.viewingStyleLine}</p>
-                <p class="mt-3 text-xs leading-relaxed text-neutral-200">${interestId.oneLiner}</p>
-                <p class="mt-2 font-mono text-[11px] text-neutral-400">${interestId.tags.join(" · ")}</p>
+                <p class="mt-2 text-xs font-bold leading-relaxed ${interestId.isTwist ? "text-amber-300" : "text-neutral-200"}">${interestId.evidenceLine}</p>
+                <p class="mt-2.5 inline-block border border-neutral-700 bg-neutral-900 px-2.5 py-0.5 font-mono text-[11px] font-bold text-neutral-200">${interestId.viewingStyleLine}</p>
+                <p class="mt-2.5 font-mono text-[11px] text-neutral-400">${interestId.tags.join(" · ")}</p>
               </div>
             </div>
           </div>
@@ -3419,6 +3455,7 @@
         modeBadgeEl.classList.remove("hidden");
         watchDiffEl.classList.add("hidden");
         viewingStyleEl.classList.add("hidden");
+        document.getElementById("res-oneliner").classList.remove("hidden");
         jobBadgesEl.classList.remove("hidden");
         jobBadgesEl.classList.add("flex");
 
@@ -3507,19 +3544,17 @@
         }
 
         document.getElementById("res-persona-name").textContent = interestId.nickname;
-        if (interestId.watchDiffLine) {
-          watchDiffEl.textContent = interestId.watchDiffLine;
-          watchDiffEl.classList.remove("hidden");
-        } else {
-          watchDiffEl.classList.add("hidden");
-        }
+        watchDiffEl.textContent = interestId.evidenceLine;
+        watchDiffEl.className = interestId.isTwist
+          ? "mx-auto mt-2.5 max-w-2xl text-sm font-bold leading-relaxed text-amber-300 sm:text-base"
+          : "mx-auto mt-2.5 max-w-2xl text-sm font-bold leading-relaxed text-neutral-200 sm:text-base";
+        document.getElementById("res-oneliner").classList.add("hidden");
         viewingStyleEl.textContent = interestId.viewingStyleLine;
         const hasFmt = !factCheck || Boolean(factCheck.formatCounts?.hasStrictFormat);
         const depthPart = hasFmt && activeScores.depth !== null && activeScores.depth !== undefined
           ? ` · ${formatAxisTendency("depth", activeScores.depth).sideLabel} ${formatAxisTendency("depth", activeScores.depth).pct}%`
           : "";
         document.getElementById("res-headline").textContent = `${tC.sideLabel} ${tC.pct}%${depthPart} · ${tI.sideLabel} ${tI.pct}%`;
-        document.getElementById("res-oneliner").textContent = interestId.oneLiner;
         document.getElementById("res-tags").textContent = interestId.tags.join(" · ");
       }
 
@@ -4278,18 +4313,12 @@
       ctx.fillText(interestId.viewingStyleLine, rightX + 14, ry + 25);
 
       ry += 56;
-      if (interestId.watchDiffLine) {
-        ctx.fillStyle = "#B45309";
-        ctx.font = `800 16px ${sans}`;
-        ctx.fillText(interestId.watchDiffLine, rightX, ry);
-        ry += 26;
-      }
-      ctx.fillStyle = "#404040";
-      ctx.font = `600 18px ${sans}`;
-      const oneLines = wrapCanvasLines(ctx, interestId.oneLiner, rightW);
-      oneLines.slice(0, 1).forEach((line) => {
+      ctx.fillStyle = interestId.isTwist ? "#B45309" : "#262626";
+      ctx.font = `800 18px ${sans}`;
+      const evLines = wrapCanvasLines(ctx, interestId.evidenceLine, rightW);
+      evLines.slice(0, 2).forEach((line) => {
         ctx.fillText(line, rightX, ry);
-        ry += 24;
+        ry += 25;
       });
 
       ry += 12;
@@ -5074,10 +5103,9 @@
         const interestId = resolveInterestCardIdentity(idInfo, factCheck);
         const lines = [
           `내 유튜브 별명: ${interestId.propEmoji ? `${interestId.propEmoji} ` : ""}${interestId.nickname} [${interestId.basisBadge}]`,
+          interestId.evidenceLine,
           interestId.viewingStyleLine
         ];
-        if (interestId.watchDiffLine) lines.push(interestId.watchDiffLine);
-        lines.push(`"${interestId.oneLiner}"`);
         const text = lines.join("\n");
         try {
           if (navigator.clipboard) await navigator.clipboard.writeText(text);
