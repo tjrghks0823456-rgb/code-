@@ -251,41 +251,43 @@
         </button>
       </div>
 
-      <!-- 1. 캐릭터 공유 카드 (Dark Brutalist Hero) -->
-      <div data-rstep="4" class="border-2 border-neutral-900 bg-neutral-950 p-6 text-white shadow-[4px_4px_0px_#111111] sm:p-8">
-        <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
-          <div class="space-y-3">
-            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <span id="res-type-badge" class="border border-neutral-600 bg-neutral-900 px-2.5 py-1 font-bold">TYPE : SDP</span>
-              <span id="res-mode-badge" class="border border-red-500 bg-red-600/20 px-2.5 py-1 font-bold text-red-400">12문항 성향 테스트 결과</span>
-              <div id="res-rhythm-badges" class="flex flex-wrap gap-2"></div>
-            </div>
-            <div class="flex items-center gap-4">
-              <div class="relative h-20 w-20 shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-4xl sm:h-24 sm:w-24">
-                <img id="res-char-img" alt="캐릭터" class="h-full w-full object-cover" />
-                <span id="res-char-emoji" class="hidden text-4xl">🌀</span>
-                <span id="res-taste-sticker" class="hidden absolute -bottom-2 -right-2 flex h-8 w-8 items-center justify-center border-2 border-neutral-950 bg-red-600 text-base shadow"></span>
-              </div>
-              <div>
-                <h2 id="res-persona-name" class="text-2xl font-black sm:text-3xl">취향 저격 쇼츠 무한 루프러</h2>
-                <p id="res-headline" class="mt-1 font-mono text-xs text-neutral-400"></p>
-                <div id="res-job-badges" class="mt-2 flex flex-wrap gap-2 font-mono text-[11px]"></div>
-              </div>
-            </div>
-            <p id="res-oneliner" class="text-sm text-neutral-300"></p>
-            <p id="res-tags" class="font-mono text-xs text-neutral-400"></p>
+      <!-- 1. 캐릭터 공유 카드 (Dark Brutalist Hero - MBTI 세로형) -->
+      <div data-rstep="4" class="border-2 border-neutral-900 bg-neutral-950 p-6 text-white shadow-[4px_4px_0px_#111111] sm:p-10">
+        <!-- 상단 배지 -->
+        <div class="flex flex-wrap items-center justify-center gap-2 font-mono text-xs">
+          <span id="res-type-badge" class="border border-neutral-600 bg-neutral-900 px-2.5 py-1 font-bold">TYPE : SDP</span>
+          <span id="res-mode-badge" class="border border-red-500 bg-red-600/20 px-2.5 py-1 font-bold text-red-400">12문항 성향 테스트 결과</span>
+          <div id="res-rhythm-badges" class="flex flex-wrap justify-center gap-2"></div>
+        </div>
+
+        <!-- 상단 중앙: 대형 캐릭터 단독 쇼케이스 -->
+        <div class="mt-6 flex justify-center">
+          <div class="relative flex h-52 w-52 shrink-0 items-center justify-center border-2 border-neutral-700 bg-black p-2 shadow-[6px_6px_0px_#dc2626] sm:h-64 sm:w-64">
+            <img id="res-char-img" alt="캐릭터" class="h-full w-full object-contain" />
+            <span id="res-char-emoji" class="hidden text-7xl">🌀</span>
+            <span id="res-taste-sticker" class="hidden absolute -bottom-3 -right-3 flex h-10 w-10 items-center justify-center border-2 border-neutral-950 bg-red-600 text-lg shadow"></span>
           </div>
-          <div class="flex shrink-0 flex-col gap-2 sm:w-44">
-            <button id="btn-download-png" type="button" class="w-full border border-red-500 bg-red-600 px-4 py-3 text-center text-xs font-black text-white hover:bg-red-700 transition">
+        </div>
+
+        <!-- 하단: 유형명 · 지표 · 직책 · 설명 · 액션 버튼 -->
+        <div class="mt-7 border-t border-neutral-800 pt-6 text-center">
+          <h2 id="res-persona-name" class="text-2xl font-black tracking-tight sm:text-4xl">취향 저격 쇼츠 무한 루프러</h2>
+          <p id="res-headline" class="mt-2 font-mono text-xs text-neutral-400 sm:text-sm"></p>
+          <div id="res-job-badges" class="mt-3 flex flex-wrap justify-center gap-2 font-mono text-[11px]"></div>
+          <p id="res-oneliner" class="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-neutral-200 sm:text-base"></p>
+          <p id="res-tags" class="mt-2.5 font-mono text-xs text-neutral-400"></p>
+
+          <div class="mt-6 flex flex-col justify-center gap-2.5 sm:flex-row">
+            <button id="btn-download-png" type="button" class="w-full border border-red-500 bg-red-600 px-6 py-3 text-center text-xs font-black text-white hover:bg-red-700 transition sm:w-48">
               유튜브 ID 카드 저장 ↓
             </button>
-            <button id="btn-copy-result" type="button" class="w-full border border-white bg-white px-4 py-3 text-center text-xs font-black text-neutral-950 hover:bg-neutral-200 transition">
+            <button id="btn-copy-result" type="button" class="w-full border border-white bg-white px-6 py-3 text-center text-xs font-black text-neutral-950 hover:bg-neutral-200 transition sm:w-48">
               내 결과 문구 복사
             </button>
           </div>
         </div>
 
-        <div id="res-twist-banner" class="mt-5 hidden border-t border-neutral-800 pt-4 text-sm text-neutral-200"></div>
+        <div id="res-twist-banner" class="mt-6 hidden border-t border-neutral-800 pt-5 text-left text-sm text-neutral-200"></div>
       </div>
 
       <!-- 친구 궁합 비교 결과 카드 (공유 링크로 접속 후 내 분석 완료 시 표시) -->
