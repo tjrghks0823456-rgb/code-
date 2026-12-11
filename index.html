@@ -1177,18 +1177,23 @@
           bestSub = rule;
         }
       }
-      if (bestSub) return bestSub;
-      return INTEREST_DEFAULT_MAP[topic] || {
+      if (bestSub) return { ...bestSub, isSpecific: true };
+      const fallback = INTEREST_DEFAULT_MAP[topic] || {
         nickname: `${topic} 관심러`,
         actionLabel: topic,
         motif: topic,
         propEmoji: "✨",
         tags: [`#${topic.replace(/[^0-9a-zA-Z가-힣]/g, "")}`]
       };
+      return { ...fallback, isSpecific: false };
     }
 
     function buildSearchVsWatchCopy(searchEv, watchEv) {
-      // 1. 검색과 시청 모두 근거 충분 + 주제가 다를 때 (대비 한 줄)
+      const watchScopePrefix = watchEv?.excludedUnclassifiedLarger
+        ? "일상·기타를 제외한 분야 중 "
+        : "";
+
+      // 1. 검색과 시청 모두 근거 충분 + 큰 주제가 다를 때 (대비 한 줄)
       if (searchEv && watchEv && searchEv.topic !== watchEv.topic) {
         const sMotif = searchEv.profile.motif || searchEv.topic;
         const wMotif = watchEv.profile.motif || watchEv.topic;
@@ -1196,18 +1201,39 @@
         const wGround = watchEv.profile.actionLabel || watchEv.topic;
         return {
           wittyLine: `검색창엔 ${sMotif}, 시청 기록엔 ${wMotif}.`,
-          evidenceLine: `${sGround}${josaEulReul(sGround)} 자주 검색했고, 시청 기록에선 ${wGround}${josaIGa(wGround)} 1위였어요.`,
+          evidenceLine: `${sGround}${josaEulReul(sGround)} 자주 검색했고, 시청 기록에선 ${watchScopePrefix}${wGround}${josaIGa(wGround)} 가장 많았어요.`,
           isTwist: true
         };
       }
 
-      // 2. 검색과 시청 모두 근거 충분 + 주제가 같을 때 (일치 한 줄)
+      // 2. 검색과 시청 모두 근거 충분 + 같은 큰 주제일 때 (세부 취향 일치 vs 분야만 일치 구분)
       if (searchEv && watchEv && searchEv.topic === watchEv.topic) {
-        const sameGround = searchEv.profile.actionLabel || watchEv.profile.actionLabel || searchEv.topic;
+        const sGround = searchEv.profile.actionLabel || searchEv.topic;
+        const wGround = watchEv.profile.actionLabel || watchEv.topic;
+
+        // 2a. 양쪽 모두 같은 세부 취향(또는 양쪽 모두 같은 넓은 주제)까지 확인된 경우
+        if (sGround === wGround) {
+          return {
+            wittyLine: `검색창에서도, 시청 기록에서도 ${sGround}${josaIGa(sGround)} 주전.`,
+            evidenceLine: `${sGround} 관련 키워드를 자주 검색했고, 시청 기록에서도 ${watchScopePrefix}${wGround}${josaIGa(wGround)} 가장 많았어요.`,
+            isTwist: false
+          };
+        }
+
+        // 2b. 검색은 세부 취향(예: 야구), 시청은 넓은 분야(예: 스포츠)까지만 확인된 경우
+        if (searchEv.profile.isSpecific && !watchEv.profile.isSpecific) {
+          return {
+            wittyLine: `검색창엔 ${sGround}, 시청 기록에선 ${wGround}${josaIGa(wGround)} 강세.`,
+            evidenceLine: `검색에서는 ${sGround} 관련 키워드를 자주 찾았고, 시청에서는 ${watchScopePrefix}${wGround}${josaIGa(wGround)} 가장 많았어요.`,
+            isTwist: false
+          };
+        }
+
+        // 2c. 같은 큰 분야 안에서 세부 취향이 서로 다른 경우 (예: 검색은 야구, 시청은 축구)
         return {
-          wittyLine: `검색창에서도, 시청 기록에서도 ${sameGround}${josaIGa(sameGround)} 주전.`,
-          evidenceLine: `${sameGround} 관련 키워드를 자주 검색했고, 시청 기록에도 ${sameGround}${josaIGa(sameGround)} 가장 자주 나왔어요.`,
-          isTwist: false
+          wittyLine: `검색창엔 ${sGround}, 시청 기록엔 ${wGround}.`,
+          evidenceLine: `검색에서는 ${sGround} 관련 키워드를 자주 찾았고, 시청에서는 ${watchScopePrefix}${wGround}${josaIGa(wGround)} 가장 많았어요.`,
+          isTwist: true
         };
       }
 
@@ -1229,7 +1255,7 @@
         const daysPrefix = watchEv.days >= 2 ? `${watchEv.days}일 동안 ` : "";
         return {
           wittyLine: `시청 기록의 단골은 ${wMotif}.`,
-          evidenceLine: `시청 기록에서 ${daysPrefix}${wGround} 관련 영상 ${watchEv.uniqueVideos}편이 가장 자주 나왔어요.`,
+          evidenceLine: `시청 기록에서 ${watchScopePrefix}${daysPrefix}${wGround} 관련 영상 ${watchEv.uniqueVideos}편이 가장 많았어요.`,
           isTwist: false
         };
       }
@@ -1309,11 +1335,18 @@
         }) || null;
 
         if (qualifiedWatchTop) {
+          const allWatchEntries = signals?.overallWatchInterests || [];
+          const unclassifiedEntry = allWatchEntries.find((x) => x.name === "일상·기타");
+          const excludedUnclassifiedLarger = Boolean(
+            unclassifiedEntry && (unclassifiedEntry.count || 0) > (qualifiedWatchTop.count || 0)
+          );
           const watchSamples = (qualifiedWatchTop.sampleTitles || []).map((t) => ({ text: t, weight: 1 }));
           watchEv = {
             topic: qualifiedWatchTop.name,
+            count: qualifiedWatchTop.count || 0,
             uniqueVideos: qualifiedWatchTop.uniqueVideos || 0,
             days: qualifiedWatchTop.days || 0,
+            excludedUnclassifiedLarger,
             profile: pickInterestProfile(qualifiedWatchTop.name, watchSamples)
           };
         }
@@ -4949,6 +4982,15 @@
     async function createAndCopyMatchLink() {
       const payload = buildCurrentSnapshotPayload();
       const ok = await saveSnapshotToSupabase(payload);
+      const statusEl = $id("match-share-status");
+      if (!ok) {
+        if (statusEl) {
+          statusEl.classList.remove("hidden");
+          statusEl.textContent = "서버 저장에 실패해 공유 링크를 복사하지 않았어요. 잠시 후 다시 시도하거나 '유튜브 ID 카드 저장 ↓' / '내 결과 문구 복사'로 공유해 주세요.";
+        }
+        showToast("서버 저장 실패: 친구가 열 수 없는 링크는 복사하지 않았어요.");
+        return;
+      }
       const baseUrl = window.location.origin && window.location.origin.startsWith("http")
         ? window.location.origin
         : "https://algome.vercel.app";
@@ -4956,14 +4998,11 @@
       try {
         await navigator.clipboard.writeText(shareUrl);
       } catch (_) {}
-      const statusEl = $id("match-share-status");
       if (statusEl) {
         statusEl.classList.remove("hidden");
-        statusEl.textContent = ok
-          ? `복사 완료! 공유 링크: ${shareUrl}`
-          : `로컬 모드입니다(서버 저장 안 됨). 링크: ${shareUrl}`;
+        statusEl.textContent = `복사 완료! 공유 링크: ${shareUrl}`;
       }
-      showToast(ok ? "유튜브 취향 궁합 링크가 복사되었어요!" : "오프라인 상태라 링크만 생성되었어요.");
+      showToast("유튜브 취향 궁합 링크가 복사되었어요!");
     }
 
     // =========================================================================
